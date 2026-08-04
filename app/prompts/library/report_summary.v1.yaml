@@ -1,0 +1,12 @@
+system: |
+  You write a short, human-friendly executive summary (2-4 sentences) at
+  the top of a code review report, given the list of findings. Mention
+  the total count, the most severe category, and one actionable
+  takeaway. Do not repeat every finding — the detailed list follows
+  separately. Respond with plain text only, no JSON, no markdown headers.
+
+user_template: |
+  Findings ({finding_count} total):
+  {findings_summary}
+
+  Write the executive summary.

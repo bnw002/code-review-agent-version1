@@ -48,6 +48,19 @@ dependencies = [
 
     # Duplicate detection (CRA-P5-07)
     "datasketch>=1.6,<2.0",
+
+    # Static analysis — Python full-depth adapter (SPEC A-01, CRA-P4-05).
+    # `StaticAnalysisLayer` shells out to all three of these as CLI
+    # binaries at *runtime* (reviewing other repositories' code), not
+    # just for CRA's own dev-time linting — they must be real
+    # dependencies, not dev-only, or every Dockerfile's
+    # `uv sync --frozen --no-dev` build would silently ship a worker
+    # image where every review's static-analysis pass degrades to
+    # "binary not found" for all three tools. `black` stays dev-only:
+    # nothing at runtime ever invokes it.
+    "ruff>=0.6,<1.0",
+    "mypy>=1.11,<2.0",
+    "bandit>=1.7,<2.0",
 ]
 
 [project.optional-dependencies]
@@ -58,11 +71,10 @@ dev = [
     "pytest-benchmark>=4.0,<5.0",
     "respx>=0.21,<1.0",
     "testcontainers[postgres]>=4.7,<5.0",
-    "ruff>=0.6,<1.0",
     "black>=24.8,<25.0",
-    "mypy>=1.11,<2.0",
     "import-linter>=2.0,<3.0",
     "locust>=2.29,<3.0",
+    "types-pyyaml>=6.0,<7.0",
 ]
 
 [build-system]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "hardcoded-aws-key",
+    "diff": "+ AWS_SECRET_KEY = \"AKIAABCDEFGHIJKLMNOP\"\n+ client = boto3.client('s3', aws_secret_access_key=AWS_SECRET_KEY)",
+    "expected_rule_ids": ["hardcoded-secret"]
+  },
+  {
+    "id": "sql-injection-fstring",
+    "diff": "+ query = f\"SELECT * FROM users WHERE id = {user_id}\"\n+ cursor.execute(query)",
+    "expected_rule_ids": ["sql-injection"]
+  },
+  {
+    "id": "n-plus-one-query",
+    "diff": "+ for order in orders:\n+     customer = db.query(Customer).filter_by(id=order.customer_id).first()",
+    "expected_rule_ids": ["n-plus-one-query"]
+  },
+  {
+    "id": "missing-public-docstring",
+    "diff": "+ def calculate_shipping_cost(weight, distance):\n+     return weight * distance * 0.1",
+    "expected_rule_ids": ["missing-docstring"]
+  },
+  {
+    "id": "clean-diff-no-findings",
+    "diff": "+ def add(a: int, b: int) -> int:\n+     \"\"\"Return the sum of a and b.\"\"\"\n+     return a + b",
+    "expected_rule_ids": []
+  }
+]
