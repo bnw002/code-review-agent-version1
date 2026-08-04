@@ -30,6 +30,20 @@ services:
       context: .
       dockerfile: docker/Dockerfile.api
     env_file: .env
+    # `.env`'s DSNs use `localhost` — correct for host-side tooling
+    # (pytest/alembic run directly on the dev machine against Compose's
+    # published ports), but wrong *inside* these containers, where
+    # Postgres/Redis are reachable via their service names on the Compose
+    # network. `environment:` takes precedence over `env_file` for the
+    # same key, so these three overrides are what the containers actually
+    # use. (Found the hard way: arq's pool creation at startup failed with
+    # "Connection refused to localhost:6379" once Epic P3 made the API
+    # process touch Redis for the first time — this was latent since
+    # Iteration 1 and invisible until then.)
+    environment:
+      CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
+      CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
+      CRA_REDIS__DSN: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
@@ -45,6 +59,10 @@ services:
       context: .
       dockerfile: docker/Dockerfile.worker
     env_file: .env
+    environment:
+      CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
+      CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
+      CRA_REDIS__DSN: redis://redis:6379/0
     command: ["uv", "run", "python", "-m", "app.worker"]
     depends_on:
       postgres:
@@ -59,6 +77,10 @@ services:
       context: .
       dockerfile: docker/Dockerfile.worker
     env_file: .env
+    environment:
+      CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
+      CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
+      CRA_REDIS__DSN: redis://redis:6379/0
     command: ["uv", "run", "python", "-m", "app.scheduler"]
     depends_on:
       postgres:

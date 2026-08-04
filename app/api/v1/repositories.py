@@ -1,0 +1,72 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, status
+
+from app.api import deps
+from app.core.entities.repository import Repository
+from app.core.entities.user import User
+from app.core.exceptions import ConflictError, ValidationError
+from app.core.ports.audit_log import AuditLogPort
+from app.core.ports.github_integration import GitHubIntegrationPort
+from app.core.ports.repository_repository import RepositoryRepositoryPort
+from app.models.dto.repository import (
+    RepositoryCreateRequest,
+    RepositoryListResponse,
+    RepositoryResponse,
+)
+from app.security.rbac import require_platform_admin
+
+router = APIRouter(prefix="/repositories", tags=["repositories"])
+
+
+@router.post("", response_model=RepositoryResponse, status_code=status.HTTP_201_CREATED)
+@require_platform_admin()
+async def register_repository(
+    payload: RepositoryCreateRequest,
+    current_user: User = Depends(deps.get_current_user),
+    audit_log: AuditLogPort = Depends(deps.get_audit_log),
+    repositories: RepositoryRepositoryPort = Depends(deps.get_repository_repository),
+    github: GitHubIntegrationPort = Depends(deps.get_github_integration),
+) -> RepositoryResponse:
+    existing = await repositories.get_by_owner_and_name(payload.owner, payload.name)
+    if existing is not None:
+        raise ConflictError(f"{payload.owner}/{payload.name} is already registered")
+
+    try:
+        await github.get_installation_token(payload.installation_id)
+    except Exception as exc:
+        # 422, not ValidationError's class-default 400 — Plan CRA-P3-04's
+        # literal acceptance criterion for this specific business rule.
+        raise ValidationError(
+            f"GitHub App is not installed on {payload.owner}/{payload.name} "
+            f"(installation_id={payload.installation_id})",
+            http_status=422,
+        ) from exc
+
+    repository = await repositories.create(
+        Repository(
+            # id/created_at are throwaway placeholders: SqlAlchemyRepositoryRepository
+            # .create() never reads them — the DB's own defaults (uuid_generate_v7(),
+            # server_default=func.now()) are what the returned entity actually carries.
+            id=uuid4(),
+            owner=payload.owner,
+            name=payload.name,
+            default_branch=payload.default_branch,
+            installation_id=payload.installation_id,
+            created_at=datetime.now(UTC),
+        )
+    )
+    return RepositoryResponse.from_entity(repository)
+
+
+@router.get("", response_model=RepositoryListResponse)
+async def list_repositories(
+    search: str | None = None,
+    current_user: User = Depends(deps.get_current_user),
+    repositories: RepositoryRepositoryPort = Depends(deps.get_repository_repository),
+) -> RepositoryListResponse:
+    items = await repositories.list_all(search=search)
+    return RepositoryListResponse(
+        items=[RepositoryResponse.from_entity(r) for r in items]
+    )

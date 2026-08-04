@@ -29,6 +29,12 @@ class Review:
     started_at: datetime
     pull_request_number: int | None = None
     branch: str | None = None
+    # FR-CORE-01 requires idempotency keyed on (repository_id, pr_number,
+    # head_sha) — SPEC's own §16.3 ER diagram omits this column entirely
+    # despite naming it as part of the business rule; added here as a
+    # schema correction (Epic P3), the same class of gap SPEC's own
+    # changelog already fixed once for `audit_log`.
+    head_sha: str | None = None
     incremental: bool = False
     prompt_snapshot_version: str | None = None
     memory_snapshot_ref: str | None = None

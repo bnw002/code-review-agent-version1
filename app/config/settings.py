@@ -5,7 +5,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class DatabaseSettings(BaseModel):
+    # `dsn`: admin/migration identity (DDL privileges — Alembic uses this).
+    # `app_dsn`: the restricted, non-superuser role the running application
+    # itself connects as (app/api/deps.py) — the connection RLS actually
+    # has to apply to. Deliberately separate: PostgreSQL superusers bypass
+    # RLS unconditionally, so if the app ran queries via the same identity
+    # that owns/migrates the schema, RLS would provide no protection at
+    # all — confirmed by direct testing during Epic P3 (see migration
+    # 0f74bcc48afb's changelog note).
     dsn: str
+    app_dsn: str
     pool_size: int = 10
     pool_max_overflow: int = 10
     statement_timeout_s: int = 30

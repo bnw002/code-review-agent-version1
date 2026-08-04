@@ -50,6 +50,9 @@ jobs:
       # so app/config/settings.py's fail-fast validation (CRA-P2-03)
       # doesn't block unrelated tests from running.
       CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@localhost:5432/cra
+      # Restricted, non-superuser role created by migration 0f74bcc48afb —
+      # required for RLS to actually apply to the app's own connections.
+      CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@localhost:5432/cra
       CRA_REDIS__DSN: redis://localhost:6379/0
       CRA_LLM__PROVIDER_BASE_URL: https://api.openai.com/v1
       CRA_LLM__API_KEY: test-placeholder

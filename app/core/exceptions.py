@@ -1,8 +1,18 @@
 class CRAError(Exception):
-    """Root of the CRA exception hierarchy (SPEC §20.3)."""
+    """Root of the CRA exception hierarchy (SPEC §20.3). `http_status` can
+    be overridden per-instance where a specific business rule needs a
+    different code than the subtype's class-level default — e.g. a
+    repository registration naming an uninstalled GitHub App is a
+    `ValidationError` semantically, but SPEC's own acceptance criterion
+    for that specific case requires 422, not the class default 400."""
 
     http_status: int = 500
     error_code: str = "internal_error"
+
+    def __init__(self, message: str = "", *, http_status: int | None = None) -> None:
+        super().__init__(message)
+        if http_status is not None:
+            self.http_status = http_status
 
 
 class ValidationError(CRAError):
@@ -18,15 +28,11 @@ class NotFoundError(CRAError):
 class PolicyError(CRAError):
     """Base for authorization/rate-limit style failures. `http_status`
     can be overridden per-instance (e.g. `CostBudgetExceededError` isn't
-    itself an HTTP failure when raised inside a Worker task)."""
+    itself an HTTP failure when raised inside a Worker task) — inherited
+    from `CRAError.__init__` above."""
 
     http_status = 403
     error_code = "policy_error"
-
-    def __init__(self, message: str = "", *, http_status: int | None = None) -> None:
-        super().__init__(message)
-        if http_status is not None:
-            self.http_status = http_status
 
 
 class ForbiddenError(PolicyError):

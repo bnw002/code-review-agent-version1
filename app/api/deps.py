@@ -15,6 +15,10 @@ from app.core.entities.user import User
 from app.core.exceptions import MissingTenantScopeError, UnauthorizedError
 from app.core.ports.access_control import UserRepositoryPort
 from app.core.ports.audit_log import AuditLogPort
+from app.core.ports.github_integration import GitHubIntegrationPort
+from app.core.ports.repository_repository import RepositoryRepositoryPort
+from app.core.ports.review_repository import ReviewRepositoryPort
+from app.core.ports.task_queue import TaskQueuePort
 from app.security.auth import JWTValidator
 
 # Module-level lazy singletons. `app/api` sits at the top of the layered
@@ -30,8 +34,11 @@ def _get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     global _engine, _sessionmaker
     if _sessionmaker is None:
         settings = get_settings()
+        # app_dsn, not dsn: the app's own queries must run as the
+        # restricted, non-superuser role for RLS to apply at all (SPEC
+        # §16.9) — dsn is the migration/admin superuser identity.
         _engine = create_async_engine(
-            settings.database.dsn,
+            settings.database.app_dsn,
             pool_size=settings.database.pool_size,
             max_overflow=settings.database.pool_max_overflow,
         )
@@ -92,6 +99,42 @@ async def get_audit_log(
 ) -> AuditLogPort:
     """Abstract dependency — see `get_user_repository` above for why this
     can't construct `SqlAlchemyAuditLog` directly here."""
+    raise NotImplementedError("overridden by the composition root (app/main.py)")
+
+
+async def get_repository_repository(
+    session: AsyncSession = Depends(get_session),
+) -> RepositoryRepositoryPort:
+    """Abstract dependency — see `get_user_repository` for why this can't
+    construct `SqlAlchemyRepositoryRepository` directly here."""
+    raise NotImplementedError("overridden by the composition root (app/main.py)")
+
+
+async def get_review_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ReviewRepositoryPort:
+    """Abstract dependency — see `get_user_repository` for why this can't
+    construct `SqlAlchemyReviewRepository` directly here."""
+    raise NotImplementedError("overridden by the composition root (app/main.py)")
+
+
+async def get_task_queue() -> TaskQueuePort:
+    """Abstract dependency — the concrete arq-backed pool is constructed
+    once at process startup (app/main.py's lifespan) and can't live here
+    since `arq`'s connection needs the app lifecycle, not a per-request
+    scope."""
+    raise NotImplementedError("overridden by the composition root (app/main.py)")
+
+
+def get_webhook_secret() -> str:
+    return get_settings().github.webhook_secret.get_secret_value()
+
+
+async def get_github_integration() -> GitHubIntegrationPort:
+    """Abstract dependency — the concrete `GitHubIntegration` (MCP-primary,
+    REST-fallback) is wired once at process startup in `app/main.py`,
+    since both its collaborators (`MCPGateway`, `GithubRestClient`) hold
+    long-lived HTTP clients, not per-request state."""
     raise NotImplementedError("overridden by the composition root (app/main.py)")
 
 

@@ -2,8 +2,8 @@ import asyncio
 import functools
 import random
 import time
-from collections.abc import Awaitable, Callable
-from typing import ParamSpec, TypeVar
+from collections.abc import Callable, Coroutine
+from typing import Any, ParamSpec, TypeVar
 
 from app.core.exceptions import ExternalServiceError
 
@@ -66,12 +66,16 @@ def with_retry(
     backoff_base_s: float = 1.0,
     backoff_factor: float = 2.0,
     circuit_breaker: CircuitBreaker | None = None,
-) -> Callable[[Callable[P, Awaitable[T]]], Callable[P, Awaitable[T]]]:
+) -> Callable[
+    [Callable[P, Coroutine[Any, Any, T]]], Callable[P, Coroutine[Any, Any, T]]
+]:
     """Decorator factory: retries `retryable` exceptions with exponential
     backoff + jitter (SPEC §20.4), optionally wired to a shared
     `CircuitBreaker` (SPEC §20.6)."""
 
-    def decorator(func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
+    def decorator(
+        func: Callable[P, Coroutine[Any, Any, T]],
+    ) -> Callable[P, Coroutine[Any, Any, T]]:
         @functools.wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             if circuit_breaker is not None and circuit_breaker.is_open:

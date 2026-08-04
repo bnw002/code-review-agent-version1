@@ -23,6 +23,12 @@ class ReviewORM(Base):
     __tablename__ = "review"
     __table_args__ = (
         Index("ix_review_repository_started_at", "repository_id", "started_at"),
+        Index(
+            "ix_review_repository_pr_head_sha",
+            "repository_id",
+            "pull_request_number",
+            "head_sha",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(
@@ -47,6 +53,7 @@ class ReviewORM(Base):
     )
     pull_request_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     branch: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    head_sha: Mapped[str | None] = mapped_column(String(40), nullable=True)
     incremental: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     prompt_snapshot_version: Mapped[str | None] = mapped_column(
         String(64), nullable=True

@@ -47,3 +47,34 @@ def require_role(
         return wrapper
 
     return decorator
+
+
+def require_platform_admin() -> (
+    Callable[[Callable[..., Awaitable[T]]], Callable[..., Awaitable[T]]]
+):
+    """For platform-level actions with no existing `repository_id` to
+    scope against (e.g. registering a brand-new repository) — gated on
+    `User.is_platform_admin` alone, not a per-repository role. The
+    wrapped route must `Depends()`-inject `current_user: User` and
+    `audit_log: AuditLogPort`."""
+
+    def decorator(func: Callable[..., Awaitable[T]]) -> Callable[..., Awaitable[T]]:
+        @wraps(func)
+        async def wrapper(*args: Any, **kwargs: Any) -> T:
+            current_user = cast(User, kwargs["current_user"])
+            audit_log = cast(AuditLogPort, kwargs["audit_log"])
+
+            if current_user.is_platform_admin:
+                return await func(*args, **kwargs)
+
+            await audit_log.record(
+                actor_id=current_user.id,
+                event_type="rbac_denied",
+                repository_id=None,
+                payload={"required_role": "platform_admin"},
+            )
+            raise ForbiddenError("requires platform admin")
+
+        return wrapper
+
+    return decorator
