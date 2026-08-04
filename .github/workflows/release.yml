@@ -1,0 +1,13 @@
+name: Release
+
+on:
+  workflow_dispatch: {}
+  # Merge-to-main trigger (SPEC §26.6) is added when Phase 8 implements this
+  # workflow (CRA-P8-02). Manual dispatch only for now so the file is valid
+  # CI syntax without doing anything yet.
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Not yet implemented — see Implementation Plan for owning phase."

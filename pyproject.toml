@@ -1,0 +1,181 @@
+[project]
+name = "code-review-agent"
+version = "0.1.0"
+description = "AI-driven code review agent — PR/repository/file analysis with persistent memory."
+requires-python = ">=3.12"
+readme = "README.md"
+
+dependencies = [
+    # Web framework / server — SPEC §3.3
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "gunicorn>=22.0,<23.0",
+
+    # Validation / settings — SPEC §3.3
+    "pydantic>=2.8,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+
+    # ORM / migrations / DB — SPEC §3.3, §16
+    "sqlalchemy[asyncio]>=2.0,<3.0",
+    "alembic>=1.13,<2.0",
+    "asyncpg>=0.29,<1.0",
+    "pgvector>=0.3,<1.0",              # Python client for the pgvector 0.7+ Postgres extension
+
+    # Cache / task queue — SPEC §3.3
+    "redis>=5.0,<6.0",
+    "arq>=0.26,<1.0",
+
+    # HTTP client (LLM + GitHub REST fallback) — SPEC §3.3
+    "httpx>=0.27,<1.0",
+
+    # Observability — SPEC §3.3, §21
+    "structlog>=24.1,<25.0",
+    "opentelemetry-api>=1.25,<2.0",
+    "opentelemetry-sdk>=1.25,<2.0",
+    "opentelemetry-instrumentation-fastapi>=0.46b0",
+    "prometheus-client>=0.20,<1.0",
+
+    # Auth — scaffold-level choice, see docs/adr
+    "pyjwt>=2.8,<3.0",
+
+    # IDs — UUIDv7 (SPEC DB-02)
+    "uuid6>=2024.7,<2025.0",
+
+    # Prompt templates (CRA-P4-04)
+    "pyyaml>=6.0,<7.0",
+
+    # Duplicate detection (CRA-P5-07)
+    "datasketch>=1.6,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+    "pytest-asyncio>=0.23,<1.0",
+    "pytest-cov>=5.0,<6.0",
+    "pytest-benchmark>=4.0,<5.0",
+    "respx>=0.21,<1.0",
+    "testcontainers[postgres]>=4.7,<5.0",
+    "ruff>=0.6,<1.0",
+    "black>=24.8,<25.0",
+    "mypy>=1.11,<2.0",
+    "import-linter>=2.0,<3.0",
+    "locust>=2.29,<3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+# --- Ruff (SPEC §13.2 CODE-01, CODE-03) ---
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM"]
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# --- Black (SPEC §13.2 CODE-01) ---
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+# --- MyPy strict (SPEC §13.2 CODE-02) ---
+# `strict = true` already implies disallow_untyped_defs, warn_unused_ignores,
+# and the rest of the strict flag set — not re-listed individually here.
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["datasketch.*", "arq.*"]
+ignore_missing_imports = true
+
+# --- pytest ---
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+# --- import-linter (SPEC §4.4, §7.3.4, §12.5) ---
+# One "layers" contract encodes the full package diagram in SPEC §7.3.4 in a
+# single declaration (import-linter's layers contract forbids both upward and
+# sibling-within-a-layer imports, which is a superset of the arrow set in
+# §7.3.4 — verified by checking every one of its 16 arrows against this
+# ordering; all resolve to "lower layer" or "same layer, no edge between the
+# two siblings". Note "superset": a layers contract permits a higher tier to
+# import *any* lower tier, not just the specific lower tier SPEC's diagram
+# draws an arrow to — see the forbidden contracts below for where that
+# otherwise bites).
+# Modules listed in one layer entry separated by `|` are independent siblings
+# (import-linter's syntax for "same layer, may not import each other").
+#
+# `models` is given its own tier (directly above `core`, directly below the
+# combined `memory | prompts | repositories | security | config | utils`
+# tier) even though SPEC §7.3.4's diagram omits it entirely — that diagram
+# has no `models` node at all, yet §12.3's tree defines `app/models/orm`+
+# `dto` as real packages. Leaving `models` out of the layers contract
+# entirely would mean nothing stops it importing upward (e.g. from
+# `app.agents`); giving it its own tier below the combined tier (rather than
+# folding it into that tier as a sibling) is what lets
+# `repositories`/`memory`/`prompts`/etc. and `tools` reach it as a plain ORM
+# dependency without permitting the reverse.
+#
+# Three additional "forbidden" contracts restate invariants the SPEC calls
+# out by name so a violation of those specific rules produces an
+# unambiguous, individually-named CI failure rather than a generic layer
+# violation. The `api`-vs-`models.orm` restriction in particular could not
+# be expressed by the layers contract alone: layers permits a higher tier to
+# import any lower tier (not just the one directly below), so on its own it
+# would allow `api` to reach into `app.models.orm` — the forbidden contract
+# is what actually blocks that (repository responses must go through
+# `app.models.dto` instead). The third (`tools` vs `config`) exists for the
+# identical reason: `tools` sits in its own tier above the combined
+# sibling group, so the layers contract alone would permit
+# `app.tools -> app.config`, which would undercut constructor-injection
+# (DP-07/CODE-04) for classes like `OpenAICompatibleClient`.
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture (SPEC §7.3.4)"
+type = "layers"
+containers = ["app"]
+layers = [
+    "api",
+    "agents | workflows",
+    "services",
+    "tools",
+    "memory | prompts | repositories | security | config | utils",
+    "models",
+    "core",
+]
+
+[[tool.importlinter.contracts]]
+name = "core has zero outward dependencies (SPEC §4.4, DP-01)"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = [
+    "app.api", "app.agents", "app.workflows", "app.services",
+    "app.repositories", "app.tools", "app.memory", "app.prompts",
+    "app.security", "app.config", "app.utils", "app.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "api must not import ORM models directly (SPEC §12.7)"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.models.orm"]
+
+[[tool.importlinter.contracts]]
+name = "tools must not import config directly (SPEC DP-07, Scaffold §16.2 Trap 1)"
+type = "forbidden"
+source_modules = ["app.tools"]
+forbidden_modules = ["app.config"]

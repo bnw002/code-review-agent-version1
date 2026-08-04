@@ -1,0 +1,5 @@
+# Phase-1 placeholder. Replaced in Phase 6 (CRA-P6-01) with the real
+# multi-stage node:20 build -> nginx:alpine serve (SPEC §26.4).
+FROM node:20
+WORKDIR /frontend
+CMD ["tail", "-f", "/dev/null"]

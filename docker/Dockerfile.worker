@@ -1,0 +1,19 @@
+# Phase-1 stub. Hardened in Phase 8 (CRA-P8-01, SPEC §26.4):
+# multi-stage build, pinned digest, non-root user.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir uv
+
+# Sync dependencies only first (--no-install-project) so this layer caches
+# across app-code changes. The local package itself needs README.md + app/
+# (hatchling build target, pyproject.toml) which aren't copied in yet.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY README.md ./
+COPY app ./app
+RUN uv sync --frozen --no-dev
+
+CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

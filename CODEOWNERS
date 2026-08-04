@@ -1,0 +1,37 @@
+# CODEOWNERS — mirrors Plan §4.2 RACI. Replace @org/* placeholders with real
+# GitHub teams during P0-0 (Plan §7).
+
+# Default owner: Tech Lead reviews anything not matched below.
+*                               @org/tech-lead
+
+# Domain core — architecture-invariant, Tech Lead is sole conformance reviewer
+# (Plan §4.2: Phase 2 A = Tech Lead).
+/app/core/                      @org/tech-lead
+
+# AI orchestration — highest-risk epic, Tech Lead is R/A (Plan §4.2 Phase 4).
+/app/agents/                    @org/tech-lead @org/backend-ai-eng
+/app/prompts/                   @org/tech-lead @org/backend-ai-eng
+
+# Backend/AI-owned infrastructure packages (Plan §4.2: Backend/AI Eng is R
+# across Phases 2–5).
+/app/tools/                     @org/backend-ai-eng
+/app/memory/                    @org/backend-ai-eng
+/app/repositories/              @org/backend-ai-eng
+/app/models/                    @org/backend-ai-eng
+/alembic/                       @org/backend-ai-eng
+
+# Security-sensitive — Tech Lead owns (Plan §4.2 CRA-P2-04), Security Reviewer
+# consulted per RACI.
+/app/security/                  @org/tech-lead
+
+# Frontend — Frontend Eng is R/A for the whole of Epic P6 (Plan §4.2).
+/frontend/                      @org/frontend-eng
+
+# DevOps/QA-owned delivery infrastructure (Plan §4.2: DevOps/QA Eng R across
+# Phase 0/1/8).
+/.github/workflows/             @org/devops-qa
+/docker/                        @org/devops-qa
+/docker-compose.yml             @org/devops-qa
+
+# Architecture Decision Records — Tech Lead accountable (Plan §16 change mgmt).
+/docs/adr/                      @org/tech-lead

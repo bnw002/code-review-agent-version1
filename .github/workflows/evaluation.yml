@@ -1,0 +1,13 @@
+name: Evaluation
+
+on:
+  workflow_dispatch: {}
+  # Change-triggered + weekly schedule (SPEC §24.5) is added when Phase 7
+  # implements this workflow (CRA-P7-02). Manual dispatch only for now so
+  # the file is valid CI syntax without doing anything yet.
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Not yet implemented — see Implementation Plan for owning phase."
