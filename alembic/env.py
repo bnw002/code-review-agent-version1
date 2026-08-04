@@ -1,5 +1,4 @@
 import asyncio
-import os
 from logging.config import fileConfig
 
 from sqlalchemy.engine import Connection
@@ -7,22 +6,37 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
 
+# Import every ORM module so its class registers on Base.metadata before
+# autogenerate/upgrade runs (CRA-P2-02).
+from app.config.settings import get_settings
+from app.models.orm import (  # noqa: F401
+    audit_log,
+    feature_flag_override,
+    feedback,
+    finding,
+    llm_call_log,
+    memory_chunk,
+    repository,
+    repository_config,
+    review,
+    review_task,
+    user,
+    user_repository_role,
+)
+from app.models.orm.base import Base
+
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = None  # set to Base.metadata once app/models/orm exists (CRA-P2-02)
+target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    # Temporary direct os.environ read — app/config/settings.py doesn't have
-    # a `database` field until CRA-P2-03. Same env var .env.example defines.
-    # Narrow, explicitly time-boxed exception to CODE-10 ("no direct
-    # os.environ access outside app/config"): Alembic runs as a standalone
-    # script outside the FastAPI/arq process and the app-wide Settings tree
-    # doesn't have this field yet. CRA-P2-03 replaces this with
-    # get_settings().database.dsn once it exists.
-    return os.environ["CRA_DATABASE__DSN"]
+    # CRA-P2-03: the full Settings tree now exists, so the DSN is resolved
+    # through it like everywhere else (CODE-10) rather than a direct
+    # os.environ read.
+    return get_settings().database.dsn
 
 
 def _do_run_migrations(connection: Connection) -> None:

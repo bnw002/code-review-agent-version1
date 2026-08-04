@@ -35,8 +35,10 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.46b0",
     "prometheus-client>=0.20,<1.0",
 
-    # Auth — scaffold-level choice, see docs/adr
-    "pyjwt>=2.8,<3.0",
+    # Auth — scaffold-level choice, see docs/adr. [crypto] extra pulls in
+    # `cryptography`, required for RS256 JWKS-based verification (SPEC
+    # §19.9) — plain pyjwt alone would fail at runtime attempting it.
+    "pyjwt[crypto]>=2.8,<3.0",
 
     # IDs — UUIDv7 (SPEC DB-02)
     "uuid6>=2024.7,<2025.0",
@@ -82,6 +84,17 @@ ignore = []
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
 
+# FastAPI's DI convention requires calling Depends()/Path()/Query()/Header()
+# etc. in argument defaults — bugbear's B008 doesn't know that by default.
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Header",
+    "fastapi.Body",
+]
+
 # --- Black (SPEC §13.2 CODE-01) ---
 [tool.black]
 line-length = 88
@@ -96,7 +109,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["datasketch.*", "arq.*"]
+module = ["datasketch.*", "arq.*", "asyncpg.*", "testcontainers.*"]
 ignore_missing_imports = true
 
 # --- pytest ---

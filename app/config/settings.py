@@ -1,6 +1,80 @@
 from functools import lru_cache
 
+from pydantic import BaseModel, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class DatabaseSettings(BaseModel):
+    dsn: str
+    pool_size: int = 10
+    pool_max_overflow: int = 10
+    statement_timeout_s: int = 30
+
+
+class RedisSettings(BaseModel):
+    dsn: str
+    max_connections: int = 50
+
+
+class LLMSettings(BaseModel):
+    provider_base_url: str
+    api_key: SecretStr
+    primary_model: str
+    fallback_model: str
+    embedding_model: str
+    max_output_tokens: int = 4096
+    default_timeout_s: int = 60
+
+
+class GithubSettings(BaseModel):
+    app_id: str
+    private_key: SecretStr
+    webhook_secret: SecretStr
+    api_base_url: str = "https://api.github.com"
+
+
+class MCPSettings(BaseModel):
+    server_url: str
+    timeout_s: int = 20
+    rate_limit_per_minute: int = 60
+
+
+class MemorySettings(BaseModel):
+    max_chunks_per_repository: int = 50000
+    retention_months: int = 24
+    retrieval_top_k: int = 8
+
+
+class LoggingSettings(BaseModel):
+    level: str = "INFO"
+    debug_payloads: bool = False
+    json_format: bool = False
+
+
+class SecuritySettings(BaseModel):
+    # jwks_url/audience: validate externally-issued OIDC JWTs from the org
+    # identity provider (SPEC §19.9, JWKS-based — asymmetric, no shared
+    # secret). jwt_secret: reserved for CRA's own internally-signed
+    # tokens (SEC-02 service-to-service credentials), a separate concern
+    # from validating user-facing OIDC tokens; not yet consumed by any
+    # component as of Epic P2.
+    jwks_url: str
+    audience: str
+    jwt_secret: SecretStr
+    jwt_ttl_s: int = 3600
+    rbac_roles_source: str = "database"
+
+
+class ReviewSettings(BaseModel):
+    max_wall_clock_s: int = 1800
+    max_parallel_engines: int = 4
+    max_cost_usd_per_review: float = 5.00
+
+
+class FeatureFlagsSettings(BaseModel):
+    enabled_engines: list[str] = ["security", "performance", "documentation"]
+    enable_duplicate_detection: bool = False
+    enable_auto_patch_suggestions: bool = False
 
 
 class Settings(BaseSettings):
@@ -9,6 +83,16 @@ class Settings(BaseSettings):
     )
 
     env: str = "local"
+    database: DatabaseSettings
+    redis: RedisSettings
+    llm: LLMSettings
+    github: GithubSettings
+    mcp: MCPSettings
+    memory: MemorySettings = MemorySettings()
+    logging: LoggingSettings = LoggingSettings()
+    security: SecuritySettings
+    review: ReviewSettings = ReviewSettings()
+    feature_flags: FeatureFlagsSettings = FeatureFlagsSettings()
 
 
 @lru_cache
