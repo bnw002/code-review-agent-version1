@@ -93,6 +93,19 @@ class _FakeReviewRepository(ReviewRepositoryPort):
             None,
         )
 
+    async def list_filtered(
+        self,
+        repository_id: UUID,
+        *,
+        branch: str | None = None,
+        status: str | None = None,
+        started_from: datetime | None = None,
+        started_to: datetime | None = None,
+        page: int = 1,
+        page_size: int = 50,
+    ) -> tuple[list[Review], int]:
+        raise NotImplementedError
+
 
 class _FakeUserRepository(UserRepositoryPort):
     async def user_has_role(

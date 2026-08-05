@@ -25,6 +25,7 @@ from app.repositories.repository_config_repository import (
 )
 from app.repositories.repository_repository import SqlAlchemyRepositoryRepository
 from app.repositories.review_repository import SqlAlchemyReviewRepository
+from app.repositories.review_task_repository import SqlAlchemyReviewTaskRepository
 from app.tools.confidence.scorer import ConfidenceScorer
 from app.tools.cost.guard import CostGuard
 from app.tools.events.redis_publisher import RedisEventPublisher
@@ -122,6 +123,7 @@ async def run_pr_review(
         review_repository = SqlAlchemyReviewRepository(session)
         repository_repository = SqlAlchemyRepositoryRepository(session)
         finding_repository = SqlAlchemyFindingRepository(session)
+        review_task_repository = SqlAlchemyReviewTaskRepository(session)
         config_repository = SqlAlchemyRepositoryConfigRepository(session)
         call_log = SqlAlchemyLLMCallLog(session)
 
@@ -188,6 +190,7 @@ async def run_pr_review(
             react_loop,
             review_repository,
             finding_repository,
+            review_task_repository,
             engine_registry,
             report_generator,
             resources.event_publisher,

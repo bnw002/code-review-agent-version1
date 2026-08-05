@@ -51,6 +51,9 @@ class _FakeCallLog:
     async def record(self, **kwargs: object) -> None:
         self.recorded.append(kwargs)
 
+    async def sum_usage_for_review(self, review_id: UUID) -> tuple[int, int, float]:
+        raise NotImplementedError
+
 
 class _FakeCostGuard:
     def __init__(self) -> None:

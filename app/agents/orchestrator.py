@@ -9,6 +9,7 @@ from app.core.ports.events import EventPublisherPort
 from app.core.ports.finding_repository import FindingRepositoryPort
 from app.core.ports.review_engine import ReviewEnginePort
 from app.core.ports.review_repository import ReviewRepositoryPort
+from app.core.ports.review_task_repository import ReviewTaskRepositoryPort
 from app.core.ports.task_planner import TaskPlannerPort
 
 
@@ -35,6 +36,7 @@ class ReviewOrchestrator:
         react_loop: ReActLoop,
         review_repository: ReviewRepositoryPort,
         finding_repository: FindingRepositoryPort,
+        review_task_repository: ReviewTaskRepositoryPort,
         engine_registry: ReviewEngineRegistry,
         report_generator: ReportGenerator,
         event_publisher: EventPublisherPort,
@@ -43,6 +45,7 @@ class ReviewOrchestrator:
         self._react_loop = react_loop
         self._review_repository = review_repository
         self._finding_repository = finding_repository
+        self._review_task_repository = review_task_repository
         self._engine_registry = engine_registry
         self._report_generator = report_generator
         self._event_publisher = event_publisher
@@ -79,17 +82,25 @@ class ReviewOrchestrator:
                 engine = self._engine_registry.get(task.engine_id)
                 if engine is None:
                     continue
+                review_task = await self._review_task_repository.create(
+                    review.id, task.engine_id
+                )
+                await self._review_task_repository.mark_running(review_task.id)
                 try:
                     findings.extend(await engine.analyze(review_ctx))
                 except CostBudgetExceededError:
+                    await self._review_task_repository.mark_failed(review_task.id)
                     raise
                 except Exception:
                     # One engine failing must not fail the whole review
                     # (SPEC §11.3) — the other engines' tasks still run.
+                    await self._review_task_repository.mark_failed(review_task.id)
                     await self._event_publisher.publish(
                         f"review.{review.id}",
                         {"event": "engine_failed", "engine_id": task.engine_id},
                     )
+                else:
+                    await self._review_task_repository.mark_completed(review_task.id)
                 await self._event_publisher.publish(
                     f"review.{review.id}",
                     {

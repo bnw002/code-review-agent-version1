@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.finding import (
@@ -81,3 +81,13 @@ class SqlAlchemyFindingRepository(FindingRepositoryPort):
             stmt = stmt.where(FindingORM.status == status)
         result = await self._session.execute(stmt)
         return [_to_entity(row) for row in result.scalars()]
+
+    async def count_for_reviews(self, review_ids: list[UUID]) -> dict[UUID, int]:
+        if not review_ids:
+            return {}
+        result = await self._session.execute(
+            select(FindingORM.review_id, func.count())
+            .where(FindingORM.review_id.in_(review_ids))
+            .group_by(FindingORM.review_id)
+        )
+        return {review_id: count for review_id, count in result.all()}

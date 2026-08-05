@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ports.llm_call_log import LLMCallLogPort
@@ -35,3 +36,14 @@ class SqlAlchemyLLMCallLog(LLMCallLogPort):
             )
         )
         await self._session.commit()
+
+    async def sum_usage_for_review(self, review_id: UUID) -> tuple[int, int, float]:
+        result = await self._session.execute(
+            select(
+                func.coalesce(func.sum(LLMCallLogORM.input_tokens), 0),
+                func.coalesce(func.sum(LLMCallLogORM.output_tokens), 0),
+                func.coalesce(func.sum(LLMCallLogORM.cost_usd), 0),
+            ).where(LLMCallLogORM.review_id == review_id)
+        )
+        input_tokens, output_tokens, cost_usd = result.one()
+        return int(input_tokens), int(output_tokens), float(cost_usd)

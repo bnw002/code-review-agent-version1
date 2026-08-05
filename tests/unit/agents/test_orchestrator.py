@@ -17,6 +17,7 @@ from app.core.entities.finding import (
 )
 from app.core.entities.review import Review, ReviewStatus, ReviewTargetType
 from app.core.entities.review_context import ReviewContext
+from app.core.entities.review_task import ReviewTask, TaskStatus
 from app.core.entities.task_graph import Task, TaskGraph
 from app.core.exceptions import CostBudgetExceededError
 from app.core.ports.llm_client import LLMClientPort, LLMResponse
@@ -64,6 +65,19 @@ class _FakeReviewRepository:
     ) -> Review | None:
         raise NotImplementedError
 
+    async def list_filtered(
+        self,
+        repository_id: UUID,
+        *,
+        branch: str | None = None,
+        status: str | None = None,
+        started_from: datetime | None = None,
+        started_to: datetime | None = None,
+        page: int = 1,
+        page_size: int = 50,
+    ) -> tuple[list[Review], int]:
+        raise NotImplementedError
+
 
 class _FakeFindingRepository:
     def __init__(self) -> None:
@@ -82,6 +96,42 @@ class _FakeFindingRepository:
         status: str | None = None,
     ) -> list[Finding]:
         raise NotImplementedError
+
+    async def count_for_reviews(self, review_ids: list[UUID]) -> dict[UUID, int]:
+        raise NotImplementedError
+
+
+class _FakeReviewTaskRepository:
+    def __init__(self) -> None:
+        self.tasks: dict[UUID, ReviewTask] = {}
+        self.status_history: list[tuple[str, TaskStatus]] = []
+
+    async def create(self, review_id: UUID, engine_id: str) -> ReviewTask:
+        task = ReviewTask(
+            id=uuid4(),
+            review_id=review_id,
+            engine_id=engine_id,
+            status=TaskStatus.PENDING,
+            started_at=datetime.now(UTC),
+        )
+        self.tasks[task.id] = task
+        return task
+
+    async def _mark(self, task_id: UUID, status: TaskStatus) -> None:
+        task = self.tasks[task_id]
+        self.status_history.append((task.engine_id, status))
+
+    async def mark_running(self, task_id: UUID) -> None:
+        await self._mark(task_id, TaskStatus.RUNNING)
+
+    async def mark_completed(self, task_id: UUID) -> None:
+        await self._mark(task_id, TaskStatus.COMPLETED)
+
+    async def mark_failed(self, task_id: UUID) -> None:
+        await self._mark(task_id, TaskStatus.FAILED)
+
+    async def list_for_review(self, review_id: UUID) -> list[ReviewTask]:
+        return [t for t in self.tasks.values() if t.review_id == review_id]
 
 
 class _FakeEventPublisher:
@@ -176,6 +226,7 @@ async def test_orchestrator_happy_path_persists_findings_and_completes() -> None
     review = _review()
     review_repo = _FakeReviewRepository()
     finding_repo = _FakeFindingRepository()
+    review_task_repo = _FakeReviewTaskRepository()
     events = _FakeEventPublisher()
     registry = ReviewEngineRegistry(
         [
@@ -188,6 +239,7 @@ async def test_orchestrator_happy_path_persists_findings_and_completes() -> None
         _react_loop(_ImmediateFinalAnswerLLMClient()),
         review_repo,
         finding_repo,
+        review_task_repo,
         registry,
         ReportGenerator(PromptManager(_LIBRARY_DIR)),
         events,
@@ -209,6 +261,7 @@ async def test_orchestrator_isolates_single_engine_failure() -> None:
     review = _review()
     review_repo = _FakeReviewRepository()
     finding_repo = _FakeFindingRepository()
+    review_task_repo = _FakeReviewTaskRepository()
     events = _FakeEventPublisher()
     registry = ReviewEngineRegistry(
         [
@@ -221,6 +274,7 @@ async def test_orchestrator_isolates_single_engine_failure() -> None:
         _react_loop(_ImmediateFinalAnswerLLMClient()),
         review_repo,
         finding_repo,
+        review_task_repo,
         registry,
         ReportGenerator(PromptManager(_LIBRARY_DIR)),
         events,
@@ -241,6 +295,7 @@ async def test_orchestrator_transitions_to_partial_budget_exceeded() -> None:
     review = _review()
     review_repo = _FakeReviewRepository()
     finding_repo = _FakeFindingRepository()
+    review_task_repo = _FakeReviewTaskRepository()
     events = _FakeEventPublisher()
     registry = ReviewEngineRegistry(
         [
@@ -255,6 +310,7 @@ async def test_orchestrator_transitions_to_partial_budget_exceeded() -> None:
         _react_loop(_ImmediateFinalAnswerLLMClient()),
         review_repo,
         finding_repo,
+        review_task_repo,
         registry,
         ReportGenerator(PromptManager(_LIBRARY_DIR)),
         events,
@@ -272,6 +328,7 @@ async def test_orchestrator_marks_failed_when_react_loop_has_no_final_answer() -
     review = _review()
     review_repo = _FakeReviewRepository()
     finding_repo = _FakeFindingRepository()
+    review_task_repo = _FakeReviewTaskRepository()
     events = _FakeEventPublisher()
     registry = ReviewEngineRegistry(
         [_FakeEngine("security", [_finding(FindingCategory.SECURITY)])]
@@ -281,6 +338,7 @@ async def test_orchestrator_marks_failed_when_react_loop_has_no_final_answer() -
         _react_loop(_NeverFinishesLLMClient()),
         review_repo,
         finding_repo,
+        review_task_repo,
         registry,
         ReportGenerator(PromptManager(_LIBRARY_DIR)),
         events,

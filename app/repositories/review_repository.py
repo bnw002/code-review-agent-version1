@@ -1,6 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.review import Review, ReviewStatus, ReviewTargetType
@@ -98,3 +99,39 @@ class SqlAlchemyReviewRepository(ReviewRepositoryPort):
         )
         row = result.scalars().first()
         return _to_entity(row) if row is not None else None
+
+    async def list_filtered(
+        self,
+        repository_id: UUID,
+        *,
+        branch: str | None = None,
+        status: str | None = None,
+        started_from: datetime | None = None,
+        started_to: datetime | None = None,
+        page: int = 1,
+        page_size: int = 50,
+    ) -> tuple[list[Review], int]:
+        await _set_tenant_scope(self._session, repository_id)
+        filters = [ReviewORM.repository_id == repository_id]
+        if branch is not None:
+            filters.append(ReviewORM.branch == branch)
+        if status is not None:
+            filters.append(ReviewORM.status == status)
+        if started_from is not None:
+            filters.append(ReviewORM.started_at >= started_from)
+        if started_to is not None:
+            filters.append(ReviewORM.started_at <= started_to)
+
+        total = (
+            await self._session.execute(
+                select(func.count()).select_from(ReviewORM).where(*filters)
+            )
+        ).scalar_one()
+        result = await self._session.execute(
+            select(ReviewORM)
+            .where(*filters)
+            .order_by(ReviewORM.started_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return [_to_entity(row) for row in result.scalars()], total

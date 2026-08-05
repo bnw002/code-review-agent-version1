@@ -39,3 +39,23 @@ class RepositoryResponse(BaseModel):
 
 class RepositoryListResponse(BaseModel):
     items: list[RepositoryResponse]
+
+
+class BranchListResponse(BaseModel):
+    items: list[str]
+
+
+class PullRequestItem(BaseModel):
+    number: int
+    title: str
+    author: str
+
+
+class PullRequestListResponse(BaseModel):
+    items: list[PullRequestItem]
+
+
+class RepositoryStatsResponse(BaseModel):
+    findings_by_category: dict[str, int]
+    acceptance_rate: float | None
+    window_days: int

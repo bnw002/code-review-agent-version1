@@ -15,3 +15,9 @@ class LLMCallLogPort(Protocol):
         latency_ms: int,
         used_fallback: bool,
     ) -> None: ...
+
+    async def sum_usage_for_review(self, review_id: UUID) -> tuple[int, int, float]:
+        """`(input_tokens, output_tokens, cost_usd)` totals across every
+        logged call for this review — backs `GET /reviews/{id}/report`'s
+        `usage` field (SPEC §15.4)."""
+        ...

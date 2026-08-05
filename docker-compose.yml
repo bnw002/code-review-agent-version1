@@ -91,14 +91,18 @@ services:
       - ./app:/app/app
 
   frontend:
-    # Local dev runs the Vite dev server directly (SPEC §26.3), not through
-    # docker/Dockerfile.frontend — that Dockerfile builds the *production*
-    # nginx-served bundle (SPEC §26.4) and isn't the right target for hot
-    # reload. In Phase 1, before CRA-P6-01 scaffolds the actual Vite app,
-    # this is an inert placeholder so the service comes up without error.
+    # Local dev runs the real Vite dev server directly (SPEC §26.3), not
+    # through docker/Dockerfile.frontend — that Dockerfile builds the
+    # *production* nginx-served bundle (SPEC §26.4) and isn't the right
+    # target for hot reload. Scaffolded for real in Epic P6 (CRA-P6-01);
+    # this is no longer the Phase-1 placeholder.
     image: node:20
     working_dir: /frontend
-    command: ["sh", "-c", "echo 'frontend scaffolded in Phase 6 (Epic P6) - placeholder only' && tail -f /dev/null"]
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+      VITE_WS_PROXY_TARGET: ws://api:8000
+    command:
+      ["sh", "-c", "npm install --no-audit --no-fund && npm run dev -- --host"]
     volumes:
       - ./frontend:/frontend
     ports:

@@ -1,19 +1,24 @@
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, status
 
 from app.api import deps
 from app.core.entities.repository import Repository
 from app.core.entities.user import User
-from app.core.exceptions import ConflictError, ValidationError
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.ports.audit_log import AuditLogPort
 from app.core.ports.github_integration import GitHubIntegrationPort
 from app.core.ports.repository_repository import RepositoryRepositoryPort
+from app.core.ports.stats_service import StatsServicePort
 from app.models.dto.repository import (
+    BranchListResponse,
+    PullRequestItem,
+    PullRequestListResponse,
     RepositoryCreateRequest,
     RepositoryListResponse,
     RepositoryResponse,
+    RepositoryStatsResponse,
 )
 from app.security.rbac import require_platform_admin
 
@@ -70,3 +75,61 @@ async def list_repositories(
     return RepositoryListResponse(
         items=[RepositoryResponse.from_entity(r) for r in items]
     )
+
+
+async def _get_or_404(
+    repositories: RepositoryRepositoryPort, repository_id: UUID
+) -> Repository:
+    repository = await repositories.get(repository_id)
+    if repository is None:
+        raise NotFoundError(f"repository {repository_id} not found")
+    return repository
+
+
+@router.get("/{repository_id}/branches", response_model=BranchListResponse)
+async def list_branches(
+    repository_id: UUID,
+    repositories: RepositoryRepositoryPort = Depends(deps.get_repository_repository),
+    github: GitHubIntegrationPort = Depends(deps.get_github_integration),
+    current_user: User = Depends(deps.get_current_user),
+) -> BranchListResponse:
+    repository = await _get_or_404(repositories, repository_id)
+    branches = await github.list_branches(
+        repository.installation_id, repository.owner, repository.name
+    )
+    return BranchListResponse(items=branches)
+
+
+@router.get("/{repository_id}/pull-requests", response_model=PullRequestListResponse)
+async def list_pull_requests(
+    repository_id: UUID,
+    state: str = "open",
+    repositories: RepositoryRepositoryPort = Depends(deps.get_repository_repository),
+    github: GitHubIntegrationPort = Depends(deps.get_github_integration),
+    current_user: User = Depends(deps.get_current_user),
+) -> PullRequestListResponse:
+    repository = await _get_or_404(repositories, repository_id)
+    prs = await github.list_pull_requests(
+        repository.installation_id, repository.owner, repository.name, state=state
+    )
+    return PullRequestListResponse(
+        items=[
+            PullRequestItem(
+                number=int(pr["number"]),
+                title=str(pr["title"]),
+                author=str(pr["author"]),
+            )
+            for pr in prs
+        ]
+    )
+
+
+@router.get("/{repository_id}/stats", response_model=RepositoryStatsResponse)
+async def get_repository_stats(
+    repository_id: UUID,
+    window_days: int = 90,
+    stats_service: StatsServicePort = Depends(deps.get_stats_service),
+    current_user: User = Depends(deps.get_current_user),
+) -> RepositoryStatsResponse:
+    stats = await stats_service.compute(repository_id, window_days=window_days)
+    return RepositoryStatsResponse(**stats)
