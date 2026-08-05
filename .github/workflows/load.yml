@@ -2,12 +2,85 @@ name: Load Test
 
 on:
   workflow_dispatch: {}
-  # Nightly schedule (SPEC §25.3, §25.5) is added when Phase 7 implements
-  # this workflow (CRA-P7-03). Manual dispatch only for now so the file is
-  # valid CI syntax without doing anything yet.
+  schedule:
+    # Nightly (SPEC §25.3/§25.5) — load characteristics drift slowly, a
+    # nightly cadence catches regressions without a CI cost on every PR.
+    - cron: "0 3 * * *"
 
 jobs:
-  placeholder:
+  load-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: cra
+          POSTGRES_PASSWORD: cra
+          POSTGRES_DB: cra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cra"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@localhost:5432/cra
+      CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@localhost:5432/cra
+      CRA_REDIS__DSN: redis://localhost:6379/0
+      CRA_LLM__PROVIDER_BASE_URL: https://api.openai.com/v1
+      CRA_LLM__API_KEY: ci-placeholder
+      CRA_LLM__PRIMARY_MODEL: ci-placeholder
+      CRA_LLM__FALLBACK_MODEL: ci-placeholder
+      CRA_LLM__EMBEDDING_MODEL: ci-placeholder
+      CRA_GITHUB__APP_ID: ci-placeholder
+      CRA_GITHUB__PRIVATE_KEY: ci-placeholder
+      CRA_GITHUB__WEBHOOK_SECRET: changeme
+      CRA_MCP__SERVER_URL: http://localhost:7000
+      CRA_SECURITY__JWKS_URL: https://idp.example.com/jwks.json
+      CRA_SECURITY__AUDIENCE: cra-api
+      CRA_SECURITY__JWT_SECRET: ci-placeholder
     steps:
-      - run: echo "Not yet implemented — see Implementation Plan for owning phase."
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+      - name: Sync dependencies
+        run: uv sync --frozen --all-extras
+      - name: Run migrations
+        run: uv run alembic upgrade head
+      - name: Seed load-test repositories
+        run: uv run python tests/load/seed_repositories.py
+      - name: Start api in the background
+        run: |
+          uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+          echo $! > api.pid
+      - name: Wait for api readiness
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/health/ready && exit 0
+            sleep 1
+          done
+          echo "api never became ready" && exit 1
+      - name: "Run load test (SPEC §23.8: 50 repos, 10 concurrent)"
+        run: |
+          uv run locust -f tests/load/locustfile.py --headless \
+            -u 10 -r 2 --run-time 5m --host http://localhost:8000 \
+            --csv load-results --exit-code-on-error 1
+      - name: Stop api
+        if: always()
+        run: kill "$(cat api.pid)" 2>/dev/null || true
+      - name: Upload load test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-results
+          path: load-results_*.csv

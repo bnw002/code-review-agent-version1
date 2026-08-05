@@ -17,6 +17,7 @@ from app.agents.report import ReportGenerator
 from app.agents.task_planner import TaskPlanner
 from app.config.settings import get_settings
 from app.core.entities.review import ReviewStatus
+from app.observability import setup_observability
 from app.prompts.manager import PromptManager
 from app.repositories.finding_repository import SqlAlchemyFindingRepository
 from app.repositories.llm_call_log_repository import SqlAlchemyLLMCallLog
@@ -238,4 +239,15 @@ if __name__ == "__main__":
     # (`python -m app.worker`), not the `arq` CLI — without this guard the
     # module would import, define WorkerSettings, and exit immediately
     # without ever polling the queue.
+    #
+    # setup_observability (CRA-P8-04) lives here, not at module level —
+    # it calls prometheus_client.start_http_server, a real socket bind
+    # that must happen exactly once, only when this module is the actual
+    # running process, never as a side effect of `tests/integration/
+    # test_worker.py` (or anything else) merely importing this module.
+    setup_observability(
+        service_name="cra-worker",
+        logging_settings=get_settings().logging,
+        metrics_port=9091,
+    )
     run_worker(WorkerSettings)

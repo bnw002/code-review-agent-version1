@@ -2,12 +2,47 @@ name: Evaluation
 
 on:
   workflow_dispatch: {}
-  # Change-triggered + weekly schedule (SPEC §24.5) is added when Phase 7
-  # implements this workflow (CRA-P7-02). Manual dispatch only for now so
-  # the file is valid CI syntax without doing anything yet.
+  push:
+    branches: [main]
+    paths:
+      # SPEC §24.5 (a)/(b): every change to a prompt template or
+      # confidence weights re-scores the golden dataset.
+      - "app/prompts/library/**"
+      - "app/tools/confidence/**"
+  schedule:
+    # SPEC §24.5 (c): weekly, to catch silent provider-side model drift
+    # even with no code change at all.
+    - cron: "0 6 * * 1"
 
 jobs:
-  placeholder:
+  evaluate:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Not yet implemented — see Implementation Plan for owning phase."
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+      - name: Sync dependencies
+        run: uv sync --frozen --all-extras
+      - name: Run evaluation harness
+        env:
+          CRA_LLM__PROVIDER_BASE_URL: ${{ vars.CRA_LLM_PROVIDER_BASE_URL }}
+          CRA_LLM__API_KEY: ${{ secrets.CRA_LLM_API_KEY }}
+          CRA_LLM__PRIMARY_MODEL: ${{ vars.CRA_LLM_PRIMARY_MODEL }}
+          CRA_LLM__FALLBACK_MODEL: ${{ vars.CRA_LLM_FALLBACK_MODEL }}
+          CRA_LLM__EMBEDDING_MODEL: ${{ vars.CRA_LLM_EMBEDDING_MODEL }}
+          CRA_GITHUB__APP_ID: ci-placeholder
+          CRA_GITHUB__PRIVATE_KEY: ci-placeholder
+          CRA_GITHUB__WEBHOOK_SECRET: ci-placeholder
+          CRA_MCP__SERVER_URL: http://localhost:7000
+          CRA_SECURITY__JWKS_URL: https://idp.example.com/jwks.json
+          CRA_SECURITY__AUDIENCE: cra-api
+          CRA_SECURITY__JWT_SECRET: ci-placeholder
+        run: |
+          uv run python scripts/run_evaluation.py \
+            --output evaluation-report.json
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: evaluation-report.json

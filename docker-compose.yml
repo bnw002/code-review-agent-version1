@@ -63,7 +63,11 @@ services:
       CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
       CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
       CRA_REDIS__DSN: redis://redis:6379/0
-    command: ["uv", "run", "python", "-m", "app.worker"]
+    # No `uv run` prefix — CRA-P8-01's hardened Dockerfile.worker no
+    # longer installs `uv` in the runtime stage (multi-stage build,
+    # SPEC §26.4), only the venv it already built; `PATH` includes the
+    # venv's bin dir so `python` resolves directly.
+    command: ["python", "-m", "app.worker"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -81,7 +85,7 @@ services:
       CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
       CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
       CRA_REDIS__DSN: redis://redis:6379/0
-    command: ["uv", "run", "python", "-m", "app.scheduler"]
+    command: ["python", "-m", "app.scheduler"]
     depends_on:
       postgres:
         condition: service_healthy

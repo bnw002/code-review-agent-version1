@@ -1,0 +1,89 @@
+# Production manifest for the Compose-staging topology (CRA-P8-03, SPEC
+# §26.5/§26.11 — chosen over Kubernetes+KEDA for this deployment: no
+# real cluster to provision/verify against, and SPEC §26.11 names
+# Compose-staging as a first-class, not fallback, option for smaller
+# teams). Extends the Epic P1 docker-compose.yml's service list, but
+# against managed Postgres/Redis instead of local containers — there is
+# deliberately no `postgres`/`redis` service here.
+#
+# Images are pulled by digest/tag from the registry the release
+# pipeline (release.yml) pushed to, not built locally — `docker compose
+# -f docker-compose.prod.yml up` on a staging host never runs `docker
+# build`.
+#
+# `deploy.replicas` (SPEC §23.3) IS honored by plain `docker compose up`
+# in this Compose version, unlike older Compose v1 — which is exactly
+# why `api` has no fixed host port mapping below: two replicas can't
+# both bind the same host port. `api` is reachable only from inside the
+# Compose network (Docker's embedded DNS round-robins `api:8000` across
+# every replica automatically); `frontend`'s nginx is the only service
+# with a published host port, proxying `/api/`, `/ws/`, and `/health*`
+# through to `api` (docker/nginx.default.conf.template) — verified by
+# actually deploying this file locally and confirming a 2-replica `api`
+# comes up cleanly (CRA-P8-06 dry run).
+services:
+  api:
+    image: ${REGISTRY:-registry.internal}/cra-api:${RELEASE_TAG:?RELEASE_TAG must be set}
+    env_file: .env.production
+    secrets: [cra_llm_api_key, cra_github_private_key, cra_github_webhook_secret, cra_security_jwt_secret, cra_database_dsn, cra_database_app_dsn, cra_redis_dsn]
+    deploy:
+      replicas: 2
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  worker:
+    image: ${REGISTRY:-registry.internal}/cra-worker:${RELEASE_TAG:?RELEASE_TAG must be set}
+    env_file: .env.production
+    secrets: [cra_llm_api_key, cra_github_private_key, cra_security_jwt_secret, cra_database_dsn, cra_database_app_dsn, cra_redis_dsn]
+    command: ["python", "-m", "app.worker"]
+    deploy:
+      replicas: 2
+    restart: unless-stopped
+
+  scheduler:
+    # Same image as worker, different entrypoint command (SPEC §26.5) —
+    # must stay at exactly 1 replica (SPEC §23.3: arq cron is not
+    # HA-safe without a distributed lock, which this topology doesn't
+    # provision).
+    image: ${REGISTRY:-registry.internal}/cra-worker:${RELEASE_TAG:?RELEASE_TAG must be set}
+    env_file: .env.production
+    secrets: [cra_database_dsn, cra_database_app_dsn, cra_redis_dsn]
+    command: ["python", "-m", "app.scheduler"]
+    deploy:
+      replicas: 1
+    restart: unless-stopped
+
+  frontend:
+    image: ${REGISTRY:-registry.internal}/cra-frontend:${RELEASE_TAG:?RELEASE_TAG must be set}
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "80:80"
+    restart: unless-stopped
+# postgres/redis intentionally omitted — managed instances referenced
+# via mounted secrets (CRA-P8-05) below, never local containers or
+# plaintext .env.production, in production.
+
+secrets:
+  # CRA-P8-05 (SPEC §19.5/§26.8): each `file:` path is populated by
+  # whatever syncs from the org's real secrets manager (P0-9) before
+  # `docker compose up` runs — Vault Agent, an external-secrets-operator
+  # equivalent for Compose, or a deploy-time CI step — never committed,
+  # never hand-typed into `.env.production`. `docker/entrypoint.sh`
+  # reads these at container start and exports them as the `CRA_*` env
+  # vars `app/config/settings.py` already expects.
+  cra_llm_api_key:
+    file: ./secrets/cra_llm_api_key
+  cra_github_private_key:
+    file: ./secrets/cra_github_private_key
+  cra_github_webhook_secret:
+    file: ./secrets/cra_github_webhook_secret
+  cra_security_jwt_secret:
+    file: ./secrets/cra_security_jwt_secret
+  cra_database_dsn:
+    file: ./secrets/cra_database_dsn
+  cra_database_app_dsn:
+    file: ./secrets/cra_database_app_dsn
+  cra_redis_dsn:
+    file: ./secrets/cra_redis_dsn

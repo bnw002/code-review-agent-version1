@@ -1,14 +1,13 @@
-# Phase-1 stub. Hardened in Phase 8 (CRA-P8-01, SPEC §26.4):
-# multi-stage build, pinned digest, non-root user.
-FROM python:3.12-slim
-
+# Hardened per CRA-P8-01 (SPEC §26.4) — same builder stage as
+# Dockerfile.api (shared dependency layer, SPEC §26.10), non-root
+# runtime user. This image backs both the `worker` and `scheduler`
+# Compose services (SPEC §26.5: "scheduler: same image as worker,
+# different entrypoint command") — differentiated by each service's own
+# `command:` override, not by a separate Dockerfile.
+FROM python:3.12-slim@sha256:646fb0bca3dd3ea1bcc6feb72c17ed16eed6e10cffc732fcc1478bd3e7f02d7b AS builder
 WORKDIR /app
-
 RUN pip install --no-cache-dir uv
 
-# Sync dependencies only first (--no-install-project) so this layer caches
-# across app-code changes. The local package itself needs README.md + app/
-# (hatchling build target, pyproject.toml) which aren't copied in yet.
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
@@ -16,4 +15,18 @@ COPY README.md ./
 COPY app ./app
 RUN uv sync --frozen --no-dev
 
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+FROM python:3.12-slim@sha256:646fb0bca3dd3ea1bcc6feb72c17ed16eed6e10cffc732fcc1478bd3e7f02d7b
+RUN useradd --create-home --uid 1000 cra
+WORKDIR /app
+COPY --from=builder --chown=cra:cra /app/.venv /app/.venv
+COPY --chown=cra:cra app ./app
+COPY --chown=cra:cra docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+ENV PATH="/app/.venv/bin:$PATH"
+USER cra
+ENTRYPOINT ["/app/entrypoint.sh"]
+# Was `uvicorn app.main:app` (copy-pasted from Dockerfile.api) — the
+# Phase-1 stub had never actually been run standalone, only ever
+# through docker-compose.yml's own `command:` override, so the wrong
+# CMD was invisible until this hardening pass read the file directly.
+CMD ["python", "-m", "app.worker"]

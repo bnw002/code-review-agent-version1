@@ -24,6 +24,8 @@ jobs:
         run: uv run mypy --strict alembic
       - name: MyPy strict (tests)
         run: uv run mypy --strict tests
+      - name: MyPy strict (scripts)
+        run: uv run mypy --strict scripts
       - name: import-linter
         run: uv run lint-imports
 
@@ -75,15 +77,9 @@ jobs:
       - name: Run migrations
         run: uv run alembic upgrade head
       - name: pytest with coverage
-        # No --cov-fail-under yet: several core/entities and core/ports
-        # modules are intentionally built ahead of their consumers per
-        # CRA-P2-01's literal "ports for every interface in SPEC §12.3"
-        # acceptance criterion, and are legitimately 0%-covered until
-        # later epics (P3+) wire concrete implementations to them. Plan
-        # §11 states the coverage gate is CI-blocking "from Phase 1," but
-        # enforcing 90% now would either block valid P2-scope completion
-        # or force contrived tests against not-yet-consumed scaffolding.
-        # Re-enable --cov-fail-under=90 once coverage climbs naturally
-        # with each epic's concrete consumers, formally revisited at the
-        # latest during Phase 7 hardening (CRA-P7-01).
-        run: uv run pytest tests/ --cov=app --cov-report=term-missing -q
+        # Re-enabled per CRA-P7-01: coverage backfilled to 91.96% during
+        # Epic P7's hardening pass (was intentionally un-gated since
+        # Epic P2, per this step's own prior comment, while core/ports
+        # modules were legitimately 0%-covered ahead of their P3+
+        # consumers). CI-blocking from here on, per Plan §11.
+        run: uv run pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=90 -q

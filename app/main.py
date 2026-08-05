@@ -6,6 +6,8 @@ from arq import ArqRedis, create_pool
 from arq.connections import RedisSettings
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from prometheus_client import make_asgi_app
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
@@ -33,6 +35,7 @@ from app.core.ports.review_task_repository import ReviewTaskRepositoryPort
 from app.core.ports.settings_repository import SettingsRepositoryPort
 from app.core.ports.stats_service import StatsServicePort
 from app.core.ports.task_queue import TaskQueuePort
+from app.observability import setup_observability
 from app.repositories.audit_log_repository import SqlAlchemyAuditLog
 from app.repositories.feedback_repository import SqlAlchemyFeedbackRepository
 from app.repositories.finding_repository import SqlAlchemyFindingRepository
@@ -81,6 +84,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _redis_client.aclose()
 
 
+# CRA-P8-04 (SPEC §21.8): instrument once, centrally, before the app
+# object exists — same "fail fast on invalid config" moment `get_settings()`
+# already represents elsewhere in this file.
+setup_observability(
+    service_name="cra-api",
+    logging_settings=get_settings().logging,
+    metrics_port=None,  # mounted as an ASGI sub-app below instead
+)
+
 app = FastAPI(title="Code Review Agent", lifespan=lifespan)
 app.include_router(repositories_router.router, prefix="/api/v1")
 app.include_router(repository_config_router.router, prefix="/api/v1")
@@ -89,6 +101,8 @@ app.include_router(reviews_router.router, prefix="/api/v1")
 app.include_router(settings_router.router, prefix="/api/v1")
 app.include_router(github_webhook_router.router)
 app.include_router(reviews_ws_router.router)
+app.mount("/metrics", make_asgi_app())
+FastAPIInstrumentor.instrument_app(app)
 
 
 # Composition-root wiring (Scaffold §16.2 Trap 2): app/main.py sits outside

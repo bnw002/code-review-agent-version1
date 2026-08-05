@@ -28,11 +28,16 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.pem
 *.key
 
 # --- Docker ---
 docker-compose.override.yml
+
+# --- Secrets (CRA-P8-05) ---
+secrets/*
+!secrets/README.md
 
 # --- IDE ---
 .vscode/
