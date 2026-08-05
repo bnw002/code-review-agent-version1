@@ -33,8 +33,8 @@ class RepositoryConfigORM(Base):
         JSONB, nullable=False, default=dict
     )
     suppressions: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
-    custom_rules: Mapped[dict[str, object]] = mapped_column(
-        JSONB, nullable=False, default=dict
+    custom_rules: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, nullable=False, default=list
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

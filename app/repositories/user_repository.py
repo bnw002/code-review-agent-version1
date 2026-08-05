@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.user import User
@@ -44,6 +44,23 @@ class SqlAlchemyUserRepository(UserRepositoryPort):
     async def user_has_role(
         self, user_id: UUID, repository_id: UUID, role: Role
     ) -> bool:
+        # `user_repository_role` is FORCE ROW LEVEL SECURITY'd (Epic P3
+        # migration 4f2770575a58), and this method's caller (`require_role`,
+        # via the plain `get_session`-backed `get_user_repository`) has no
+        # reason to have already set the tenant GUC — a route gated by
+        # `require_role` may be the very first tenant-scoped query in its
+        # request. Setting it here, from the `repository_id` this method
+        # already has, makes the check self-sufficient regardless of the
+        # session's prior state (found by tracing what a real, non-superuser
+        # `app_dsn` connection actually does here — not caught by the
+        # existing unit test, which exercises `require_role` against a
+        # `FakeUserRepository`, or the existing integration test, which
+        # queries via the superuser `dsn` connection that bypasses RLS
+        # regardless of FORCE).
+        await self._session.execute(
+            text("SELECT set_config('app.current_repository_id', :rid, true)"),
+            {"rid": str(repository_id)},
+        )
         result = await self._session.execute(
             select(UserRepositoryRoleORM.role).where(
                 UserRepositoryRoleORM.user_id == user_id,

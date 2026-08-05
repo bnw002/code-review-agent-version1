@@ -1,11 +1,24 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.review import Review, ReviewStatus, ReviewTargetType
 from app.core.ports.review_repository import ReviewRepositoryPort
 from app.models.orm.review import ReviewORM
+
+
+async def _set_tenant_scope(session: AsyncSession, repository_id: UUID) -> None:
+    # Every RLS'd table's policy now tolerates a never-set GUC (degrading
+    # to "sees nothing" rather than crashing, migration 603c5d294a45), but
+    # a query that ought to see its own tenant's rows still needs the GUC
+    # actually set to succeed — self-scoping here, from a `repository_id`
+    # this method already has, means correctness doesn't depend on the
+    # caller's session having been opened via `get_tenant_scoped_session`.
+    await session.execute(
+        text("SELECT set_config('app.current_repository_id', :rid, true)"),
+        {"rid": str(repository_id)},
+    )
 
 
 def _to_entity(row: ReviewORM) -> Review:
@@ -32,6 +45,7 @@ class SqlAlchemyReviewRepository(ReviewRepositoryPort):
         self._session = session
 
     async def create(self, review: Review) -> Review:
+        await _set_tenant_scope(self._session, review.repository_id)
         row = ReviewORM(
             repository_id=review.repository_id,
             requested_by=review.requested_by,
@@ -63,6 +77,7 @@ class SqlAlchemyReviewRepository(ReviewRepositoryPort):
         await self._session.commit()
 
     async def list_for_repository(self, repository_id: UUID) -> list[Review]:
+        await _set_tenant_scope(self._session, repository_id)
         result = await self._session.execute(
             select(ReviewORM)
             .where(ReviewORM.repository_id == repository_id)
@@ -73,6 +88,7 @@ class SqlAlchemyReviewRepository(ReviewRepositoryPort):
     async def find_by_pr_head_sha(
         self, repository_id: UUID, pull_request_number: int, head_sha: str
     ) -> Review | None:
+        await _set_tenant_scope(self._session, repository_id)
         result = await self._session.execute(
             select(ReviewORM).where(
                 ReviewORM.repository_id == repository_id,

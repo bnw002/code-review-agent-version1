@@ -76,6 +76,57 @@ async def test_user_has_role_reflects_granted_role_and_nothing_else(
     assert await user_repo.user_has_role(uuid4(), repository.id, Role.VIEWER) is False
 
 
+async def test_user_has_role_works_via_app_dsn_with_no_prior_guc(
+    session: AsyncSession,
+) -> None:
+    """Regression test for a real bug found during Epic P5 development:
+    `user_repository_role` is FORCE ROW LEVEL SECURITY'd, and
+    `user_has_role` is the method every `require_role`-gated route calls
+    for its RBAC check — but nothing upstream of it (`get_user_repository`
+    uses the plain, non-tenant-scoped `get_session`) ever set the tenant
+    GUC. Confirmed directly: querying any FORCE-RLS'd table via the real
+    `cra_app` connection with no prior `set_config` call raised
+    `unrecognized configuration parameter` outright. `user_has_role` now
+    sets the GUC itself from its own `repository_id` parameter, so it
+    must succeed here even though this fixture's session (unlike the
+    other tests in this file, which use the admin `.dsn` role that
+    bypasses RLS unconditionally) is opened fresh, via the real
+    restricted `app_dsn` role, with no GUC ever set on it."""
+    admin_repo = SqlAlchemyUserRepository(session)
+    unique = uuid4()
+    user = await admin_repo.get_or_create_by_sso_subject(
+        sso_subject=f"sub-{unique}",
+        email=f"dev3-{unique}@example.com",
+        display_name="Dev3",
+    )
+    repository = RepositoryORM(
+        owner="acme",
+        name=f"widgets-{uuid4()}",
+        default_branch="main",
+        installation_id="inst-1",
+    )
+    session.add(repository)
+    await session.flush()
+    session.add(
+        UserRepositoryRoleORM(
+            user_id=user.id, repository_id=repository.id, role=Role.ADMIN
+        )
+    )
+    await session.commit()
+
+    engine = create_async_engine(get_settings().database.app_dsn)
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with sessionmaker() as app_session:
+            app_repo = SqlAlchemyUserRepository(app_session)
+            assert (
+                await app_repo.user_has_role(user.id, repository.id, Role.ADMIN) is True
+            )
+            assert await app_repo.user_has_role(user.id, uuid4(), Role.VIEWER) is False
+    finally:
+        await engine.dispose()
+
+
 async def test_audit_log_record_persists_a_row(session: AsyncSession) -> None:
     user_repo = SqlAlchemyUserRepository(session)
     unique = uuid4()

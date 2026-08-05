@@ -8,17 +8,25 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
+from app.api.v1 import findings as findings_router
 from app.api.v1 import repositories as repositories_router
+from app.api.v1 import repository_config as repository_config_router
 from app.api.webhooks import github as github_webhook_router
 from app.config.settings import get_settings
 from app.core.exceptions import CRAError
 from app.core.ports.access_control import UserRepositoryPort
 from app.core.ports.audit_log import AuditLogPort
+from app.core.ports.feedback_repository import FeedbackRepositoryPort
 from app.core.ports.github_integration import GitHubIntegrationPort
+from app.core.ports.repository_config_repository import RepositoryConfigRepositoryPort
 from app.core.ports.repository_repository import RepositoryRepositoryPort
 from app.core.ports.review_repository import ReviewRepositoryPort
 from app.core.ports.task_queue import TaskQueuePort
 from app.repositories.audit_log_repository import SqlAlchemyAuditLog
+from app.repositories.feedback_repository import SqlAlchemyFeedbackRepository
+from app.repositories.repository_config_repository import (
+    SqlAlchemyRepositoryConfigRepository,
+)
 from app.repositories.repository_repository import SqlAlchemyRepositoryRepository
 from app.repositories.review_repository import SqlAlchemyReviewRepository
 from app.repositories.user_repository import SqlAlchemyUserRepository
@@ -52,6 +60,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Code Review Agent", lifespan=lifespan)
 app.include_router(repositories_router.router, prefix="/api/v1")
+app.include_router(repository_config_router.router, prefix="/api/v1")
+app.include_router(findings_router.router, prefix="/api/v1")
 app.include_router(github_webhook_router.router)
 
 
@@ -83,6 +93,18 @@ async def _provide_review_repository(
     return SqlAlchemyReviewRepository(session)
 
 
+async def _provide_feedback_repository(
+    session: AsyncSession = Depends(deps.get_finding_tenant_scoped_session),
+) -> FeedbackRepositoryPort:
+    return SqlAlchemyFeedbackRepository(session)
+
+
+async def _provide_repository_config_repository(
+    session: AsyncSession = Depends(deps.get_tenant_scoped_session),
+) -> RepositoryConfigRepositoryPort:
+    return SqlAlchemyRepositoryConfigRepository(session)
+
+
 async def _provide_task_queue() -> TaskQueuePort:
     assert _arq_pool is not None, "arq pool not initialized — lifespan didn't run"
     return ArqTaskQueue(_arq_pool)
@@ -101,6 +123,10 @@ app.dependency_overrides[deps.get_repository_repository] = (
     _provide_repository_repository
 )
 app.dependency_overrides[deps.get_review_repository] = _provide_review_repository
+app.dependency_overrides[deps.get_feedback_repository] = _provide_feedback_repository
+app.dependency_overrides[deps.get_repository_config_repository] = (
+    _provide_repository_config_repository
+)
 app.dependency_overrides[deps.get_task_queue] = _provide_task_queue
 app.dependency_overrides[deps.get_github_integration] = _get_github_integration
 

@@ -1,12 +1,24 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.repository_config import RepositoryConfig
 from app.core.ports.repository_config_repository import RepositoryConfigRepositoryPort
 from app.models.orm.repository_config import RepositoryConfigORM
+
+
+async def _set_tenant_scope(session: AsyncSession, repository_id: UUID) -> None:
+    # `repository_config` is FORCE RLS'd and its policy now tolerates a
+    # never-set GUC by returning no rows rather than crashing (migration
+    # 603c5d294a45) — self-scoping here (this method already has
+    # `repository_id`) means every call succeeds regardless of whether
+    # the caller's session was opened tenant-scoped already.
+    await session.execute(
+        text("SELECT set_config('app.current_repository_id', :rid, true)"),
+        {"rid": str(repository_id)},
+    )
 
 
 def _to_entity(row: RepositoryConfigORM) -> RepositoryConfig:
@@ -18,7 +30,7 @@ def _to_entity(row: RepositoryConfigORM) -> RepositoryConfig:
         enabled_engines=tuple(row.enabled_engines),
         confidence_thresholds=dict(row.confidence_thresholds),
         suppressed_rule_ids=tuple(row.suppressions),
-        custom_rules=dict(row.custom_rules),
+        custom_rules=tuple(row.custom_rules),
     )
 
 
@@ -27,6 +39,7 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         self._session = session
 
     async def get(self, repository_id: UUID) -> RepositoryConfig | None:
+        await _set_tenant_scope(self._session, repository_id)
         result = await self._session.execute(
             select(RepositoryConfigORM)
             .where(RepositoryConfigORM.repository_id == repository_id)
@@ -36,6 +49,7 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         return _to_entity(row) if row is not None else None
 
     async def _get_or_create_row(self, repository_id: UUID) -> RepositoryConfigORM:
+        await _set_tenant_scope(self._session, repository_id)
         result = await self._session.execute(
             select(RepositoryConfigORM)
             .where(RepositoryConfigORM.repository_id == repository_id)
@@ -57,7 +71,7 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         return _to_entity(row)
 
     async def set_custom_rules(
-        self, repository_id: UUID, custom_rules: dict[str, Any]
+        self, repository_id: UUID, custom_rules: list[dict[str, Any]]
     ) -> RepositoryConfig:
         row = await self._get_or_create_row(repository_id)
         row.custom_rules = custom_rules

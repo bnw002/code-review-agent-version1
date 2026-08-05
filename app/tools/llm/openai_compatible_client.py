@@ -1,11 +1,11 @@
 import httpx
 
 from app.core.exceptions import LLMRateLimitError, LLMServiceError, LLMTimeoutError
-from app.core.ports.llm_client import LLMClientPort, LLMResponse
+from app.core.ports.llm_client import EmbeddingClientPort, LLMClientPort, LLMResponse
 from app.utils.retry import CircuitBreaker
 
 
-class OpenAICompatibleClient(LLMClientPort):
+class OpenAICompatibleClient(LLMClientPort, EmbeddingClientPort):
     """Provider-agnostic client for any OpenAI-compatible chat-completions
     API (SPEC Assumption A-05). Primary/fallback model switching is
     custom (not `with_retry`'s same-call retry loop) since a fallback
@@ -21,6 +21,7 @@ class OpenAICompatibleClient(LLMClientPort):
         primary_model: str,
         fallback_model: str,
         pricing_usd_per_1k_tokens: dict[str, tuple[float, float]],
+        embedding_model: str = "",
         max_retries: int = 3,
         timeout_s: float = 60.0,
     ) -> None:
@@ -31,9 +32,28 @@ class OpenAICompatibleClient(LLMClientPort):
         )
         self._primary_model = primary_model
         self._fallback_model = fallback_model
+        self._embedding_model = embedding_model
         self._pricing = pricing_usd_per_1k_tokens
         self._max_retries = max_retries
         self._breaker = CircuitBreaker()
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        try:
+            response = await self._client.post(
+                "/embeddings", json={"model": self._embedding_model, "input": texts}
+            )
+            response.raise_for_status()
+        except httpx.TimeoutException as exc:
+            raise LLMTimeoutError(str(exc)) from exc
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                raise LLMRateLimitError(str(exc)) from exc
+            raise LLMServiceError(str(exc)) from exc
+        except httpx.HTTPError as exc:
+            raise LLMServiceError(str(exc)) from exc
+
+        data = response.json()
+        return [item["embedding"] for item in data["data"]]
 
     async def complete(
         self, *, system: str, messages: list[dict[str, str]]

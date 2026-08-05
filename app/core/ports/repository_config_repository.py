@@ -12,7 +12,7 @@ class RepositoryConfigRepositoryPort(Protocol):
     ) -> RepositoryConfig: ...
 
     async def set_custom_rules(
-        self, repository_id: UUID, custom_rules: dict[str, Any]
+        self, repository_id: UUID, custom_rules: list[dict[str, Any]]
     ) -> RepositoryConfig: ...
 
     async def set_enabled_engines(

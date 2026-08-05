@@ -99,6 +99,9 @@ async def receive_webhook(
         )
     )
     await task_queue.enqueue_job(
-        "run_pr_review", queue_name="reviews.pr", review_id=str(review.id)
+        "run_pr_review",
+        queue_name="reviews.pr",
+        review_id=str(review.id),
+        repository_id=str(repository.id),
     )
     return {"accepted": True}

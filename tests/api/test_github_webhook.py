@@ -207,7 +207,14 @@ def test_valid_pr_synchronize_event_creates_queued_review_and_enqueues_job() -> 
     assert reviews.created[0].status == ReviewStatus.QUEUED
     assert reviews.created[0].target_type == ReviewTargetType.PULL_REQUEST
     assert queue.enqueued == [
-        ("run_pr_review", "reviews.pr", {"review_id": str(reviews.created[0].id)})
+        (
+            "run_pr_review",
+            "reviews.pr",
+            {
+                "review_id": str(reviews.created[0].id),
+                "repository_id": str(_REGISTERED_REPO.id),
+            },
+        )
     ]
 
 

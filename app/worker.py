@@ -6,6 +6,7 @@ import redis.asyncio as redis
 from arq import run_worker
 from arq.connections import RedisSettings
 from arq.typing import WorkerCoroutine, WorkerSettingsBase
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.agents.context import ContextBuilder
@@ -25,6 +26,7 @@ from app.repositories.repository_config_repository import (
 from app.repositories.repository_repository import SqlAlchemyRepositoryRepository
 from app.repositories.review_repository import SqlAlchemyReviewRepository
 from app.tools.confidence.scorer import ConfidenceScorer
+from app.tools.cost.guard import CostGuard
 from app.tools.events.redis_publisher import RedisEventPublisher
 from app.tools.executor import ToolExecutor
 from app.tools.github.integration import GitHubIntegration
@@ -91,14 +93,32 @@ async def shutdown(ctx: dict[str, Any]) -> None:
     await resources.redis_client.aclose()
 
 
-async def run_pr_review(ctx: dict[str, Any], *, review_id: str) -> None:
+async def run_pr_review(
+    ctx: dict[str, Any], *, review_id: str, repository_id: str
+) -> None:
     """arq job handler enqueued by the GitHub webhook (Epic P3) — fetches
     the PR diff, runs the full review pipeline, and posts the report as a
     GitHub PR comment (Plan Phase 4 exit gate: "end-to-end PR review
-    posts a real GitHub review comment on a test PR")."""
+    posts a real GitHub review comment on a test PR").
+
+    `repository_id` is threaded through from the enqueueing webhook
+    handler (which already knows it) rather than discovered by first
+    querying `review` — a real bug found by directly querying `review`
+    via the actual non-superuser `app_dsn` connection with no tenant GUC
+    set: every RLS'd table's policy required it to already be set, with
+    no way to bootstrap it from `review_id` alone without bypassing RLS
+    entirely. Set once, session-scoped (`is_local=false`, not the
+    per-transaction `true` `get_tenant_scoped_session` uses for the API's
+    one-transaction-per-request pattern) since this session spans many
+    commits across one job."""
     resources: WorkerResources = ctx["resources"]
 
     async with resources.sessionmaker() as session:
+        await session.execute(
+            text("SELECT set_config('app.current_repository_id', :rid, false)"),
+            {"rid": repository_id},
+        )
+
         review_repository = SqlAlchemyReviewRepository(session)
         repository_repository = SqlAlchemyRepositoryRepository(session)
         finding_repository = SqlAlchemyFindingRepository(session)
@@ -114,9 +134,11 @@ async def run_pr_review(ctx: dict[str, Any], *, review_id: str) -> None:
             await review_repository.update_status(review.id, ReviewStatus.FAILED)
             return
 
+        cost_guard = CostGuard(get_settings().review.max_cost_usd_per_review)
         llm_client = LoggingLLMClient(
             resources.raw_llm_client,
             call_log,
+            cost_guard,
             review_id=review.id,
             task_type="pr_review",
         )

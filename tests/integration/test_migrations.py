@@ -18,6 +18,7 @@ _TENANT_SCOPED_RLS_TABLES = {
     "finding",
     "llm_call_log",
     "feedback",
+    "rule_acceptance_stat",
 }
 _EXPECTED_TABLES = _TENANT_SCOPED_RLS_TABLES | {"repository", "user", "audit_log"}
 

@@ -20,6 +20,7 @@ from app.models.orm import (  # noqa: F401
     repository_config,
     review,
     review_task,
+    rule_acceptance_stat,
     user,
     user_repository_role,
 )

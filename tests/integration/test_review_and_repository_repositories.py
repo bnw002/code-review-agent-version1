@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config.settings import get_settings
@@ -126,3 +127,77 @@ async def test_review_create_get_update_status_and_find_by_pr_head_sha(
 
     listed = await review_repo.list_for_repository(repository.id)
     assert [r.id for r in listed] == [review.id]
+
+
+async def test_review_get_works_via_app_dsn_after_worker_sets_guc() -> None:
+    """Regression test for a real, previously-invisible bug: `review` is
+    FORCE ROW LEVEL SECURITY'd, and `app/worker.py`'s `run_pr_review`
+    calls `review_repository.get(review_id)`/`update_status(review_id)`
+    with no `repository_id` parameter of their own to self-scope from —
+    confirmed directly that querying `review` via the real, non-superuser
+    `app_dsn` connection with no GUC ever set raised `unrecognized
+    configuration parameter` outright (every other test in this file uses
+    the admin `.dsn` role, which bypasses RLS unconditionally and would
+    never have caught this). Fixed by threading `repository_id` through
+    the arq job payload and setting the GUC once, session-scoped, at the
+    top of `run_pr_review` — this test reproduces exactly that sequence
+    directly against the real `app_dsn` role."""
+    admin_engine = create_async_engine(get_settings().database.dsn)
+    admin_sessionmaker = async_sessionmaker(admin_engine, expire_on_commit=False)
+    unique = uuid4()
+    try:
+        async with admin_sessionmaker() as admin_session:
+            repo_repo = SqlAlchemyRepositoryRepository(admin_session)
+            repository = await repo_repo.create(
+                Repository(
+                    id=uuid4(),
+                    owner="acme",
+                    name=f"widgets-{unique}",
+                    default_branch="main",
+                    installation_id="inst-1",
+                    created_at=datetime.now(UTC),
+                )
+            )
+            user_row = UserORM(
+                email=f"actor-{unique}@example.com", display_name="Actor"
+            )
+            admin_session.add(user_row)
+            await admin_session.commit()
+            await admin_session.refresh(user_row)
+
+            review_repo = SqlAlchemyReviewRepository(admin_session)
+            review = await review_repo.create(
+                Review(
+                    id=uuid4(),
+                    repository_id=repository.id,
+                    requested_by=user_row.id,
+                    target_type=ReviewTargetType.PULL_REQUEST,
+                    status=ReviewStatus.QUEUED,
+                    started_at=datetime.now(UTC),
+                )
+            )
+    finally:
+        await admin_engine.dispose()
+
+    app_engine = create_async_engine(get_settings().database.app_dsn)
+    app_sessionmaker = async_sessionmaker(app_engine, expire_on_commit=False)
+    try:
+        async with app_sessionmaker() as app_session:
+            # Mirrors `run_pr_review`'s own first statement — session-scoped
+            # (is_local=false), set once, before any repository is built.
+            await app_session.execute(
+                text("SELECT set_config('app.current_repository_id', :rid, false)"),
+                {"rid": str(repository.id)},
+            )
+            worker_review_repo = SqlAlchemyReviewRepository(app_session)
+
+            fetched = await worker_review_repo.get(review.id)
+            assert fetched is not None
+            assert fetched.id == review.id
+
+            await worker_review_repo.update_status(review.id, ReviewStatus.COMPLETED)
+            after_update = await worker_review_repo.get(review.id)
+            assert after_update is not None
+            assert after_update.status == ReviewStatus.COMPLETED
+    finally:
+        await app_engine.dispose()
