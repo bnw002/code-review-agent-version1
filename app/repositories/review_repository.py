@@ -63,6 +63,14 @@ class SqlAlchemyReviewRepository(ReviewRepositoryPort):
         )
         self._session.add(row)
         await self._session.commit()
+        # `set_config(..., true)` above is transaction-local — `commit()`
+        # ends that transaction, so the GUC is gone by the time `refresh()`
+        # issues its SELECT in a new one. Found by actually POSTing a real
+        # webhook through the real non-superuser `app_dsn` connection
+        # (Epic P7 load test), where the lenient RLS policy (migration
+        # 603c5d294a45) silently hid the just-inserted row instead of
+        # crashing, and `refresh()` raised `InvalidRequestError`.
+        await _set_tenant_scope(self._session, review.repository_id)
         await self._session.refresh(row)
         return _to_entity(row)
 

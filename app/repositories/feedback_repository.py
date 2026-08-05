@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entities.feedback import Feedback, FeedbackAction
@@ -8,6 +8,13 @@ from app.core.ports.feedback_repository import FeedbackRepositoryPort
 from app.models.orm.feedback import FeedbackORM
 from app.models.orm.finding import FindingORM
 from app.models.orm.review import ReviewORM
+
+
+async def _set_tenant_scope(session: AsyncSession, repository_id: UUID) -> None:
+    await session.execute(
+        text("SELECT set_config('app.current_repository_id', :rid, true)"),
+        {"rid": str(repository_id)},
+    )
 
 
 def _to_entity(row: FeedbackORM) -> Feedback:
@@ -35,6 +42,21 @@ class SqlAlchemyFeedbackRepository(FeedbackRepositoryPort):
         note: str | None = None,
         edited_patch: str | None = None,
     ) -> Feedback:
+        # `feedback` has no `repository_id` column of its own (RLS scopes
+        # it via a 2-hop subquery through `finding` -> `review`), so unlike
+        # `SqlAlchemyReviewRepository.create` this method can't re-apply
+        # the tenant GUC from a parameter it already has — it must look
+        # the tenant up first, while the caller's GUC (set by
+        # `get_finding_tenant_scoped_session`) is still valid for this
+        # same read.
+        repository_id = (
+            await self._session.execute(
+                select(ReviewORM.repository_id)
+                .join(FindingORM, FindingORM.review_id == ReviewORM.id)
+                .where(FindingORM.id == finding_id)
+            )
+        ).scalar_one()
+
         row = FeedbackORM(
             finding_id=finding_id,
             actor_id=actor_id,
@@ -44,6 +66,10 @@ class SqlAlchemyFeedbackRepository(FeedbackRepositoryPort):
         )
         self._session.add(row)
         await self._session.commit()
+        # `commit()` ends the transaction the caller's `is_local` GUC was
+        # scoped to — re-apply it (now that we know the tenant) before
+        # `refresh()`'s SELECT, same fix as `SqlAlchemyReviewRepository`.
+        await _set_tenant_scope(self._session, repository_id)
         await self._session.refresh(row)
         return _to_entity(row)
 

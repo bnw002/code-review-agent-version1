@@ -201,3 +201,60 @@ async def test_review_get_works_via_app_dsn_after_worker_sets_guc() -> None:
             assert after_update.status == ReviewStatus.COMPLETED
     finally:
         await app_engine.dispose()
+
+
+async def test_review_create_works_via_app_dsn_with_no_prior_guc() -> None:
+    """Regression test for a real bug found by Epic P7's load test: the
+    GitHub webhook handler creates a `Review` via a fresh, `is_local=true`
+    `app_dsn` session (`app/api/deps.py::get_session`, no GUC set by any
+    caller) — `create()`'s own `commit()` ends the transaction its
+    self-set GUC was scoped to, so the immediately-following `refresh()`
+    ran its SELECT with the GUC gone, and the lenient RLS policy
+    (migration 603c5d294a45) silently hid the just-inserted row instead
+    of crashing, raising `sqlalchemy.exc.InvalidRequestError: Could not
+    refresh instance`. Reproduced directly via a real POST through the
+    running `api` container before the fix; fixed by re-applying the GUC
+    after `commit()`, right before `refresh()`."""
+    admin_engine = create_async_engine(get_settings().database.dsn)
+    admin_sessionmaker = async_sessionmaker(admin_engine, expire_on_commit=False)
+    unique = uuid4()
+    try:
+        async with admin_sessionmaker() as admin_session:
+            repository = await SqlAlchemyRepositoryRepository(admin_session).create(
+                Repository(
+                    id=uuid4(),
+                    owner="acme",
+                    name=f"widgets-{unique}",
+                    default_branch="main",
+                    installation_id="inst-1",
+                    created_at=datetime.now(UTC),
+                )
+            )
+            user_row = UserORM(
+                email=f"actor-{unique}@example.com", display_name="Actor"
+            )
+            admin_session.add(user_row)
+            await admin_session.commit()
+            await admin_session.refresh(user_row)
+    finally:
+        await admin_engine.dispose()
+
+    app_engine = create_async_engine(get_settings().database.app_dsn)
+    app_sessionmaker = async_sessionmaker(app_engine, expire_on_commit=False)
+    try:
+        async with app_sessionmaker() as app_session:
+            # No GUC set here at all — mirrors `deps.get_session`'s fresh
+            # session exactly as the webhook handler receives it.
+            review = await SqlAlchemyReviewRepository(app_session).create(
+                Review(
+                    id=uuid4(),
+                    repository_id=repository.id,
+                    requested_by=user_row.id,
+                    target_type=ReviewTargetType.PULL_REQUEST,
+                    status=ReviewStatus.QUEUED,
+                    started_at=datetime.now(UTC),
+                )
+            )
+            assert review.repository_id == repository.id
+    finally:
+        await app_engine.dispose()

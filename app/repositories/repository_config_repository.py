@@ -67,6 +67,10 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         row = await self._get_or_create_row(repository_id)
         row.suppressions = suppressed_rule_ids
         await self._session.commit()
+        # See the matching comment in `SqlAlchemyReviewRepository.create`:
+        # `commit()` ends the transaction the `is_local` GUC above was
+        # scoped to, so it must be re-applied before `refresh()`'s SELECT.
+        await _set_tenant_scope(self._session, repository_id)
         await self._session.refresh(row)
         return _to_entity(row)
 
@@ -76,6 +80,7 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         row = await self._get_or_create_row(repository_id)
         row.custom_rules = custom_rules
         await self._session.commit()
+        await _set_tenant_scope(self._session, repository_id)
         await self._session.refresh(row)
         return _to_entity(row)
 
@@ -85,6 +90,7 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         row = await self._get_or_create_row(repository_id)
         row.enabled_engines = enabled_engines
         await self._session.commit()
+        await _set_tenant_scope(self._session, repository_id)
         await self._session.refresh(row)
         return _to_entity(row)
 
@@ -94,5 +100,6 @@ class SqlAlchemyRepositoryConfigRepository(RepositoryConfigRepositoryPort):
         row = await self._get_or_create_row(repository_id)
         row.confidence_thresholds = confidence_thresholds
         await self._session.commit()
+        await _set_tenant_scope(self._session, repository_id)
         await self._session.refresh(row)
         return _to_entity(row)

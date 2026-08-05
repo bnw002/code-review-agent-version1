@@ -1,27 +1,2402 @@
 [
   {
-    "id": "hardcoded-aws-key",
-    "diff": "+ AWS_SECRET_KEY = \"AKIAABCDEFGHIJKLMNOP\"\n+ client = boto3.client('s3', aws_secret_access_key=AWS_SECRET_KEY)",
-    "expected_rule_ids": ["hardcoded-secret"]
+    "id": "hardcoded-secret-orders",
+    "category": "security",
+    "diff": "+ ORDERS_API_KEY = \"sk_live_51H8xJ2KYZ9abcdefghijklmno\"\n+ client = ExternalClient(api_key=ORDERS_API_KEY)",
+    "expected_rule_ids": [
+      "hardcoded-secret"
+    ]
   },
   {
-    "id": "sql-injection-fstring",
-    "diff": "+ query = f\"SELECT * FROM users WHERE id = {user_id}\"\n+ cursor.execute(query)",
-    "expected_rule_ids": ["sql-injection"]
+    "id": "hardcoded-secret-invoices",
+    "category": "security",
+    "diff": "+ INVOICES_API_KEY = \"sk_live_51H8xJ2KYZ9abcdefghijklmno\"\n+ client = ExternalClient(api_key=INVOICES_API_KEY)",
+    "expected_rule_ids": [
+      "hardcoded-secret"
+    ]
   },
   {
-    "id": "n-plus-one-query",
-    "diff": "+ for order in orders:\n+     customer = db.query(Customer).filter_by(id=order.customer_id).first()",
-    "expected_rule_ids": ["n-plus-one-query"]
+    "id": "hardcoded-secret-shipments",
+    "category": "security",
+    "diff": "+ SHIPMENTS_API_KEY = \"sk_live_51H8xJ2KYZ9abcdefghijklmno\"\n+ client = ExternalClient(api_key=SHIPMENTS_API_KEY)",
+    "expected_rule_ids": [
+      "hardcoded-secret"
+    ]
   },
   {
-    "id": "missing-public-docstring",
-    "diff": "+ def calculate_shipping_cost(weight, distance):\n+     return weight * distance * 0.1",
-    "expected_rule_ids": ["missing-docstring"]
+    "id": "hardcoded-secret-payments",
+    "category": "security",
+    "diff": "+ PAYMENTS_API_KEY = \"sk_live_51H8xJ2KYZ9abcdefghijklmno\"\n+ client = ExternalClient(api_key=PAYMENTS_API_KEY)",
+    "expected_rule_ids": [
+      "hardcoded-secret"
+    ]
   },
   {
-    "id": "clean-diff-no-findings",
-    "diff": "+ def add(a: int, b: int) -> int:\n+     \"\"\"Return the sum of a and b.\"\"\"\n+     return a + b",
-    "expected_rule_ids": []
+    "id": "hardcoded-secret-inventory",
+    "category": "security",
+    "diff": "+ INVENTORY_API_KEY = \"sk_live_51H8xJ2KYZ9abcdefghijklmno\"\n+ client = ExternalClient(api_key=INVENTORY_API_KEY)",
+    "expected_rule_ids": [
+      "hardcoded-secret"
+    ]
+  },
+  {
+    "id": "sql-injection-orders",
+    "category": "security",
+    "diff": "+ query = f\"SELECT * FROM orders WHERE customer_id = \" + str(customer_id)\n+ cursor.execute(query)",
+    "expected_rule_ids": [
+      "sql-injection"
+    ]
+  },
+  {
+    "id": "sql-injection-invoices",
+    "category": "security",
+    "diff": "+ query = f\"SELECT * FROM invoices WHERE account_id = \" + str(account_id)\n+ cursor.execute(query)",
+    "expected_rule_ids": [
+      "sql-injection"
+    ]
+  },
+  {
+    "id": "sql-injection-shipments",
+    "category": "security",
+    "diff": "+ query = f\"SELECT * FROM shipments WHERE warehouse_id = \" + str(warehouse_id)\n+ cursor.execute(query)",
+    "expected_rule_ids": [
+      "sql-injection"
+    ]
+  },
+  {
+    "id": "sql-injection-payments",
+    "category": "security",
+    "diff": "+ query = f\"SELECT * FROM payments WHERE merchant_id = \" + str(merchant_id)\n+ cursor.execute(query)",
+    "expected_rule_ids": [
+      "sql-injection"
+    ]
+  },
+  {
+    "id": "sql-injection-inventory",
+    "category": "security",
+    "diff": "+ query = f\"SELECT * FROM inventory WHERE supplier_id = \" + str(supplier_id)\n+ cursor.execute(query)",
+    "expected_rule_ids": [
+      "sql-injection"
+    ]
+  },
+  {
+    "id": "command-injection-orders",
+    "category": "security",
+    "diff": "+ os.system('convert ' + filename + ' orders_' + filename + '.pdf')",
+    "expected_rule_ids": [
+      "command-injection"
+    ]
+  },
+  {
+    "id": "command-injection-invoices",
+    "category": "security",
+    "diff": "+ os.system('convert ' + filename + ' invoices_' + filename + '.pdf')",
+    "expected_rule_ids": [
+      "command-injection"
+    ]
+  },
+  {
+    "id": "command-injection-shipments",
+    "category": "security",
+    "diff": "+ os.system('convert ' + filename + ' shipments_' + filename + '.pdf')",
+    "expected_rule_ids": [
+      "command-injection"
+    ]
+  },
+  {
+    "id": "command-injection-payments",
+    "category": "security",
+    "diff": "+ os.system('convert ' + filename + ' payments_' + filename + '.pdf')",
+    "expected_rule_ids": [
+      "command-injection"
+    ]
+  },
+  {
+    "id": "command-injection-inventory",
+    "category": "security",
+    "diff": "+ os.system('convert ' + filename + ' inventory_' + filename + '.pdf')",
+    "expected_rule_ids": [
+      "command-injection"
+    ]
+  },
+  {
+    "id": "weak-crypto-md5-orders",
+    "category": "security",
+    "diff": "+ import hashlib\n+ def hash_customer_token(token):\n+     return hashlib.md5(token.encode()).hexdigest()",
+    "expected_rule_ids": [
+      "weak-crypto-md5"
+    ]
+  },
+  {
+    "id": "weak-crypto-md5-invoices",
+    "category": "security",
+    "diff": "+ import hashlib\n+ def hash_account_token(token):\n+     return hashlib.md5(token.encode()).hexdigest()",
+    "expected_rule_ids": [
+      "weak-crypto-md5"
+    ]
+  },
+  {
+    "id": "weak-crypto-md5-shipments",
+    "category": "security",
+    "diff": "+ import hashlib\n+ def hash_warehouse_token(token):\n+     return hashlib.md5(token.encode()).hexdigest()",
+    "expected_rule_ids": [
+      "weak-crypto-md5"
+    ]
+  },
+  {
+    "id": "weak-crypto-md5-payments",
+    "category": "security",
+    "diff": "+ import hashlib\n+ def hash_merchant_token(token):\n+     return hashlib.md5(token.encode()).hexdigest()",
+    "expected_rule_ids": [
+      "weak-crypto-md5"
+    ]
+  },
+  {
+    "id": "weak-crypto-md5-inventory",
+    "category": "security",
+    "diff": "+ import hashlib\n+ def hash_supplier_token(token):\n+     return hashlib.md5(token.encode()).hexdigest()",
+    "expected_rule_ids": [
+      "weak-crypto-md5"
+    ]
+  },
+  {
+    "id": "insecure-deserialization-orders",
+    "category": "security",
+    "diff": "+ import pickle\n+ def load_orders_cache(raw_bytes):\n+     return pickle.loads(raw_bytes)",
+    "expected_rule_ids": [
+      "insecure-deserialization"
+    ]
+  },
+  {
+    "id": "insecure-deserialization-invoices",
+    "category": "security",
+    "diff": "+ import pickle\n+ def load_invoices_cache(raw_bytes):\n+     return pickle.loads(raw_bytes)",
+    "expected_rule_ids": [
+      "insecure-deserialization"
+    ]
+  },
+  {
+    "id": "insecure-deserialization-shipments",
+    "category": "security",
+    "diff": "+ import pickle\n+ def load_shipments_cache(raw_bytes):\n+     return pickle.loads(raw_bytes)",
+    "expected_rule_ids": [
+      "insecure-deserialization"
+    ]
+  },
+  {
+    "id": "insecure-deserialization-payments",
+    "category": "security",
+    "diff": "+ import pickle\n+ def load_payments_cache(raw_bytes):\n+     return pickle.loads(raw_bytes)",
+    "expected_rule_ids": [
+      "insecure-deserialization"
+    ]
+  },
+  {
+    "id": "insecure-deserialization-inventory",
+    "category": "security",
+    "diff": "+ import pickle\n+ def load_inventory_cache(raw_bytes):\n+     return pickle.loads(raw_bytes)",
+    "expected_rule_ids": [
+      "insecure-deserialization"
+    ]
+  },
+  {
+    "id": "path-traversal-orders",
+    "category": "security",
+    "diff": "+ def read_orders_attachment(filename):\n+     with open('/data/orders/' + filename) as f:\n+         return f.read()",
+    "expected_rule_ids": [
+      "path-traversal"
+    ]
+  },
+  {
+    "id": "path-traversal-invoices",
+    "category": "security",
+    "diff": "+ def read_invoices_attachment(filename):\n+     with open('/data/invoices/' + filename) as f:\n+         return f.read()",
+    "expected_rule_ids": [
+      "path-traversal"
+    ]
+  },
+  {
+    "id": "path-traversal-shipments",
+    "category": "security",
+    "diff": "+ def read_shipments_attachment(filename):\n+     with open('/data/shipments/' + filename) as f:\n+         return f.read()",
+    "expected_rule_ids": [
+      "path-traversal"
+    ]
+  },
+  {
+    "id": "path-traversal-payments",
+    "category": "security",
+    "diff": "+ def read_payments_attachment(filename):\n+     with open('/data/payments/' + filename) as f:\n+         return f.read()",
+    "expected_rule_ids": [
+      "path-traversal"
+    ]
+  },
+  {
+    "id": "path-traversal-inventory",
+    "category": "security",
+    "diff": "+ def read_inventory_attachment(filename):\n+     with open('/data/inventory/' + filename) as f:\n+         return f.read()",
+    "expected_rule_ids": [
+      "path-traversal"
+    ]
+  },
+  {
+    "id": "ssrf-orders",
+    "category": "security",
+    "diff": "+ def fetch_customer_webhook(url):\n+     return requests.get(url).json()",
+    "expected_rule_ids": [
+      "ssrf"
+    ]
+  },
+  {
+    "id": "ssrf-invoices",
+    "category": "security",
+    "diff": "+ def fetch_account_webhook(url):\n+     return requests.get(url).json()",
+    "expected_rule_ids": [
+      "ssrf"
+    ]
+  },
+  {
+    "id": "ssrf-shipments",
+    "category": "security",
+    "diff": "+ def fetch_warehouse_webhook(url):\n+     return requests.get(url).json()",
+    "expected_rule_ids": [
+      "ssrf"
+    ]
+  },
+  {
+    "id": "ssrf-payments",
+    "category": "security",
+    "diff": "+ def fetch_merchant_webhook(url):\n+     return requests.get(url).json()",
+    "expected_rule_ids": [
+      "ssrf"
+    ]
+  },
+  {
+    "id": "ssrf-inventory",
+    "category": "security",
+    "diff": "+ def fetch_supplier_webhook(url):\n+     return requests.get(url).json()",
+    "expected_rule_ids": [
+      "ssrf"
+    ]
+  },
+  {
+    "id": "hardcoded-password-orders",
+    "category": "security",
+    "diff": "+ ORDERS_DB_PASSWORD = \"changeme123\"\n+ conn = psycopg2.connect(host=host, password=ORDERS_DB_PASSWORD)",
+    "expected_rule_ids": [
+      "hardcoded-password"
+    ]
+  },
+  {
+    "id": "hardcoded-password-invoices",
+    "category": "security",
+    "diff": "+ INVOICES_DB_PASSWORD = \"changeme123\"\n+ conn = psycopg2.connect(host=host, password=INVOICES_DB_PASSWORD)",
+    "expected_rule_ids": [
+      "hardcoded-password"
+    ]
+  },
+  {
+    "id": "hardcoded-password-shipments",
+    "category": "security",
+    "diff": "+ SHIPMENTS_DB_PASSWORD = \"changeme123\"\n+ conn = psycopg2.connect(host=host, password=SHIPMENTS_DB_PASSWORD)",
+    "expected_rule_ids": [
+      "hardcoded-password"
+    ]
+  },
+  {
+    "id": "hardcoded-password-payments",
+    "category": "security",
+    "diff": "+ PAYMENTS_DB_PASSWORD = \"changeme123\"\n+ conn = psycopg2.connect(host=host, password=PAYMENTS_DB_PASSWORD)",
+    "expected_rule_ids": [
+      "hardcoded-password"
+    ]
+  },
+  {
+    "id": "hardcoded-password-inventory",
+    "category": "security",
+    "diff": "+ INVENTORY_DB_PASSWORD = \"changeme123\"\n+ conn = psycopg2.connect(host=host, password=INVENTORY_DB_PASSWORD)",
+    "expected_rule_ids": [
+      "hardcoded-password"
+    ]
+  },
+  {
+    "id": "missing-auth-check-orders",
+    "category": "security",
+    "diff": "+ @app.delete('/orders/{item_id}')\n+ def delete_customer(item_id: int):\n+     db.delete(orders.get(item_id))",
+    "expected_rule_ids": [
+      "missing-auth-check"
+    ]
+  },
+  {
+    "id": "missing-auth-check-invoices",
+    "category": "security",
+    "diff": "+ @app.delete('/invoices/{item_id}')\n+ def delete_account(item_id: int):\n+     db.delete(invoices.get(item_id))",
+    "expected_rule_ids": [
+      "missing-auth-check"
+    ]
+  },
+  {
+    "id": "missing-auth-check-shipments",
+    "category": "security",
+    "diff": "+ @app.delete('/shipments/{item_id}')\n+ def delete_warehouse(item_id: int):\n+     db.delete(shipments.get(item_id))",
+    "expected_rule_ids": [
+      "missing-auth-check"
+    ]
+  },
+  {
+    "id": "missing-auth-check-payments",
+    "category": "security",
+    "diff": "+ @app.delete('/payments/{item_id}')\n+ def delete_merchant(item_id: int):\n+     db.delete(payments.get(item_id))",
+    "expected_rule_ids": [
+      "missing-auth-check"
+    ]
+  },
+  {
+    "id": "missing-auth-check-inventory",
+    "category": "security",
+    "diff": "+ @app.delete('/inventory/{item_id}')\n+ def delete_supplier(item_id: int):\n+     db.delete(inventory.get(item_id))",
+    "expected_rule_ids": [
+      "missing-auth-check"
+    ]
+  },
+  {
+    "id": "xxe-vulnerable-parser-orders",
+    "category": "security",
+    "diff": "+ from lxml import etree\n+ def parse_orders_feed(xml_bytes):\n+     return etree.fromstring(xml_bytes)",
+    "expected_rule_ids": [
+      "xxe-vulnerable-parser"
+    ]
+  },
+  {
+    "id": "xxe-vulnerable-parser-invoices",
+    "category": "security",
+    "diff": "+ from lxml import etree\n+ def parse_invoices_feed(xml_bytes):\n+     return etree.fromstring(xml_bytes)",
+    "expected_rule_ids": [
+      "xxe-vulnerable-parser"
+    ]
+  },
+  {
+    "id": "xxe-vulnerable-parser-shipments",
+    "category": "security",
+    "diff": "+ from lxml import etree\n+ def parse_shipments_feed(xml_bytes):\n+     return etree.fromstring(xml_bytes)",
+    "expected_rule_ids": [
+      "xxe-vulnerable-parser"
+    ]
+  },
+  {
+    "id": "xxe-vulnerable-parser-payments",
+    "category": "security",
+    "diff": "+ from lxml import etree\n+ def parse_payments_feed(xml_bytes):\n+     return etree.fromstring(xml_bytes)",
+    "expected_rule_ids": [
+      "xxe-vulnerable-parser"
+    ]
+  },
+  {
+    "id": "xxe-vulnerable-parser-inventory",
+    "category": "security",
+    "diff": "+ from lxml import etree\n+ def parse_inventory_feed(xml_bytes):\n+     return etree.fromstring(xml_bytes)",
+    "expected_rule_ids": [
+      "xxe-vulnerable-parser"
+    ]
+  },
+  {
+    "id": "n-plus-one-query-orders",
+    "category": "performance",
+    "diff": "+ for customer in orders:\n+     customer.details = db.query(Detail).filter_by(customer_id=customer.id).first()",
+    "expected_rule_ids": [
+      "n-plus-one-query"
+    ]
+  },
+  {
+    "id": "n-plus-one-query-invoices",
+    "category": "performance",
+    "diff": "+ for account in invoices:\n+     account.details = db.query(Detail).filter_by(account_id=account.id).first()",
+    "expected_rule_ids": [
+      "n-plus-one-query"
+    ]
+  },
+  {
+    "id": "n-plus-one-query-shipments",
+    "category": "performance",
+    "diff": "+ for warehouse in shipments:\n+     warehouse.details = db.query(Detail).filter_by(warehouse_id=warehouse.id).first()",
+    "expected_rule_ids": [
+      "n-plus-one-query"
+    ]
+  },
+  {
+    "id": "n-plus-one-query-payments",
+    "category": "performance",
+    "diff": "+ for merchant in payments:\n+     merchant.details = db.query(Detail).filter_by(merchant_id=merchant.id).first()",
+    "expected_rule_ids": [
+      "n-plus-one-query"
+    ]
+  },
+  {
+    "id": "n-plus-one-query-inventory",
+    "category": "performance",
+    "diff": "+ for supplier in inventory:\n+     supplier.details = db.query(Detail).filter_by(supplier_id=supplier.id).first()",
+    "expected_rule_ids": [
+      "n-plus-one-query"
+    ]
+  },
+  {
+    "id": "inefficient-loop-in-loop-orders",
+    "category": "performance",
+    "diff": "+ for a in orders:\n+     for b in orders:\n+         if a.customer_id == b.customer_id:\n+             matches.append((a, b))",
+    "expected_rule_ids": [
+      "inefficient-loop-in-loop"
+    ]
+  },
+  {
+    "id": "inefficient-loop-in-loop-invoices",
+    "category": "performance",
+    "diff": "+ for a in invoices:\n+     for b in invoices:\n+         if a.account_id == b.account_id:\n+             matches.append((a, b))",
+    "expected_rule_ids": [
+      "inefficient-loop-in-loop"
+    ]
+  },
+  {
+    "id": "inefficient-loop-in-loop-shipments",
+    "category": "performance",
+    "diff": "+ for a in shipments:\n+     for b in shipments:\n+         if a.warehouse_id == b.warehouse_id:\n+             matches.append((a, b))",
+    "expected_rule_ids": [
+      "inefficient-loop-in-loop"
+    ]
+  },
+  {
+    "id": "inefficient-loop-in-loop-payments",
+    "category": "performance",
+    "diff": "+ for a in payments:\n+     for b in payments:\n+         if a.merchant_id == b.merchant_id:\n+             matches.append((a, b))",
+    "expected_rule_ids": [
+      "inefficient-loop-in-loop"
+    ]
+  },
+  {
+    "id": "inefficient-loop-in-loop-inventory",
+    "category": "performance",
+    "diff": "+ for a in inventory:\n+     for b in inventory:\n+         if a.supplier_id == b.supplier_id:\n+             matches.append((a, b))",
+    "expected_rule_ids": [
+      "inefficient-loop-in-loop"
+    ]
+  },
+  {
+    "id": "unbounded-query-no-limit-orders",
+    "category": "performance",
+    "diff": "+ def list_all_orders():\n+     return db.query(orders).all()",
+    "expected_rule_ids": [
+      "unbounded-query-no-limit"
+    ]
+  },
+  {
+    "id": "unbounded-query-no-limit-invoices",
+    "category": "performance",
+    "diff": "+ def list_all_invoices():\n+     return db.query(invoices).all()",
+    "expected_rule_ids": [
+      "unbounded-query-no-limit"
+    ]
+  },
+  {
+    "id": "unbounded-query-no-limit-shipments",
+    "category": "performance",
+    "diff": "+ def list_all_shipments():\n+     return db.query(shipments).all()",
+    "expected_rule_ids": [
+      "unbounded-query-no-limit"
+    ]
+  },
+  {
+    "id": "unbounded-query-no-limit-payments",
+    "category": "performance",
+    "diff": "+ def list_all_payments():\n+     return db.query(payments).all()",
+    "expected_rule_ids": [
+      "unbounded-query-no-limit"
+    ]
+  },
+  {
+    "id": "unbounded-query-no-limit-inventory",
+    "category": "performance",
+    "diff": "+ def list_all_inventory():\n+     return db.query(inventory).all()",
+    "expected_rule_ids": [
+      "unbounded-query-no-limit"
+    ]
+  },
+  {
+    "id": "synchronous-io-in-async-context-orders",
+    "category": "performance",
+    "diff": "+ async def process_order(item_id):\n+     data = requests.get('/api/orders/' + str(item_id))\n+     return data.json()",
+    "expected_rule_ids": [
+      "synchronous-io-in-async-context"
+    ]
+  },
+  {
+    "id": "synchronous-io-in-async-context-invoices",
+    "category": "performance",
+    "diff": "+ async def generate_invoice(item_id):\n+     data = requests.get('/api/invoices/' + str(item_id))\n+     return data.json()",
+    "expected_rule_ids": [
+      "synchronous-io-in-async-context"
+    ]
+  },
+  {
+    "id": "synchronous-io-in-async-context-shipments",
+    "category": "performance",
+    "diff": "+ async def track_shipment(item_id):\n+     data = requests.get('/api/shipments/' + str(item_id))\n+     return data.json()",
+    "expected_rule_ids": [
+      "synchronous-io-in-async-context"
+    ]
+  },
+  {
+    "id": "synchronous-io-in-async-context-payments",
+    "category": "performance",
+    "diff": "+ async def charge_card(item_id):\n+     data = requests.get('/api/payments/' + str(item_id))\n+     return data.json()",
+    "expected_rule_ids": [
+      "synchronous-io-in-async-context"
+    ]
+  },
+  {
+    "id": "synchronous-io-in-async-context-inventory",
+    "category": "performance",
+    "diff": "+ async def restock_item(item_id):\n+     data = requests.get('/api/inventory/' + str(item_id))\n+     return data.json()",
+    "expected_rule_ids": [
+      "synchronous-io-in-async-context"
+    ]
+  },
+  {
+    "id": "missing-db-index-hint-orders",
+    "category": "performance",
+    "diff": "+ class Customer(Base):\n+     customer_email = Column(String)  # queried on every login, no index",
+    "expected_rule_ids": [
+      "missing-db-index-hint"
+    ]
+  },
+  {
+    "id": "missing-db-index-hint-invoices",
+    "category": "performance",
+    "diff": "+ class Account(Base):\n+     account_email = Column(String)  # queried on every login, no index",
+    "expected_rule_ids": [
+      "missing-db-index-hint"
+    ]
+  },
+  {
+    "id": "missing-db-index-hint-shipments",
+    "category": "performance",
+    "diff": "+ class Warehouse(Base):\n+     warehouse_email = Column(String)  # queried on every login, no index",
+    "expected_rule_ids": [
+      "missing-db-index-hint"
+    ]
+  },
+  {
+    "id": "missing-db-index-hint-payments",
+    "category": "performance",
+    "diff": "+ class Merchant(Base):\n+     merchant_email = Column(String)  # queried on every login, no index",
+    "expected_rule_ids": [
+      "missing-db-index-hint"
+    ]
+  },
+  {
+    "id": "missing-db-index-hint-inventory",
+    "category": "performance",
+    "diff": "+ class Supplier(Base):\n+     supplier_email = Column(String)  # queried on every login, no index",
+    "expected_rule_ids": [
+      "missing-db-index-hint"
+    ]
+  },
+  {
+    "id": "repeated-recomputation-in-loop-orders",
+    "category": "performance",
+    "diff": "+ for customer in orders:\n+     total = sum(x.amount for x in orders)\n+     customer.share = customer.amount / total",
+    "expected_rule_ids": [
+      "repeated-recomputation-in-loop"
+    ]
+  },
+  {
+    "id": "repeated-recomputation-in-loop-invoices",
+    "category": "performance",
+    "diff": "+ for account in invoices:\n+     total = sum(x.amount for x in invoices)\n+     account.share = account.amount / total",
+    "expected_rule_ids": [
+      "repeated-recomputation-in-loop"
+    ]
+  },
+  {
+    "id": "repeated-recomputation-in-loop-shipments",
+    "category": "performance",
+    "diff": "+ for warehouse in shipments:\n+     total = sum(x.amount for x in shipments)\n+     warehouse.share = warehouse.amount / total",
+    "expected_rule_ids": [
+      "repeated-recomputation-in-loop"
+    ]
+  },
+  {
+    "id": "repeated-recomputation-in-loop-payments",
+    "category": "performance",
+    "diff": "+ for merchant in payments:\n+     total = sum(x.amount for x in payments)\n+     merchant.share = merchant.amount / total",
+    "expected_rule_ids": [
+      "repeated-recomputation-in-loop"
+    ]
+  },
+  {
+    "id": "repeated-recomputation-in-loop-inventory",
+    "category": "performance",
+    "diff": "+ for supplier in inventory:\n+     total = sum(x.amount for x in inventory)\n+     supplier.share = supplier.amount / total",
+    "expected_rule_ids": [
+      "repeated-recomputation-in-loop"
+    ]
+  },
+  {
+    "id": "large-object-in-memory-orders",
+    "category": "performance",
+    "diff": "+ def export_orders():\n+     rows = db.query(orders).all()\n+     return [row.to_dict() for row in rows]  # loads entire table",
+    "expected_rule_ids": [
+      "large-object-in-memory"
+    ]
+  },
+  {
+    "id": "large-object-in-memory-invoices",
+    "category": "performance",
+    "diff": "+ def export_invoices():\n+     rows = db.query(invoices).all()\n+     return [row.to_dict() for row in rows]  # loads entire table",
+    "expected_rule_ids": [
+      "large-object-in-memory"
+    ]
+  },
+  {
+    "id": "large-object-in-memory-shipments",
+    "category": "performance",
+    "diff": "+ def export_shipments():\n+     rows = db.query(shipments).all()\n+     return [row.to_dict() for row in rows]  # loads entire table",
+    "expected_rule_ids": [
+      "large-object-in-memory"
+    ]
+  },
+  {
+    "id": "large-object-in-memory-payments",
+    "category": "performance",
+    "diff": "+ def export_payments():\n+     rows = db.query(payments).all()\n+     return [row.to_dict() for row in rows]  # loads entire table",
+    "expected_rule_ids": [
+      "large-object-in-memory"
+    ]
+  },
+  {
+    "id": "large-object-in-memory-inventory",
+    "category": "performance",
+    "diff": "+ def export_inventory():\n+     rows = db.query(inventory).all()\n+     return [row.to_dict() for row in rows]  # loads entire table",
+    "expected_rule_ids": [
+      "large-object-in-memory"
+    ]
+  },
+  {
+    "id": "string-concat-in-loop-orders",
+    "category": "performance",
+    "diff": "+ report = \"\"\n+ for customer in orders:\n+     report += str(customer) + \"\\n\"",
+    "expected_rule_ids": [
+      "string-concat-in-loop"
+    ]
+  },
+  {
+    "id": "string-concat-in-loop-invoices",
+    "category": "performance",
+    "diff": "+ report = \"\"\n+ for account in invoices:\n+     report += str(account) + \"\\n\"",
+    "expected_rule_ids": [
+      "string-concat-in-loop"
+    ]
+  },
+  {
+    "id": "string-concat-in-loop-shipments",
+    "category": "performance",
+    "diff": "+ report = \"\"\n+ for warehouse in shipments:\n+     report += str(warehouse) + \"\\n\"",
+    "expected_rule_ids": [
+      "string-concat-in-loop"
+    ]
+  },
+  {
+    "id": "string-concat-in-loop-payments",
+    "category": "performance",
+    "diff": "+ report = \"\"\n+ for merchant in payments:\n+     report += str(merchant) + \"\\n\"",
+    "expected_rule_ids": [
+      "string-concat-in-loop"
+    ]
+  },
+  {
+    "id": "string-concat-in-loop-inventory",
+    "category": "performance",
+    "diff": "+ report = \"\"\n+ for supplier in inventory:\n+     report += str(supplier) + \"\\n\"",
+    "expected_rule_ids": [
+      "string-concat-in-loop"
+    ]
+  },
+  {
+    "id": "missing-cache-orders",
+    "category": "performance",
+    "diff": "+ def get_orders_pricing_table():\n+     return external_api.fetch_pricing()  # called on every request",
+    "expected_rule_ids": [
+      "missing-cache"
+    ]
+  },
+  {
+    "id": "missing-cache-invoices",
+    "category": "performance",
+    "diff": "+ def get_invoices_pricing_table():\n+     return external_api.fetch_pricing()  # called on every request",
+    "expected_rule_ids": [
+      "missing-cache"
+    ]
+  },
+  {
+    "id": "missing-cache-shipments",
+    "category": "performance",
+    "diff": "+ def get_shipments_pricing_table():\n+     return external_api.fetch_pricing()  # called on every request",
+    "expected_rule_ids": [
+      "missing-cache"
+    ]
+  },
+  {
+    "id": "missing-cache-payments",
+    "category": "performance",
+    "diff": "+ def get_payments_pricing_table():\n+     return external_api.fetch_pricing()  # called on every request",
+    "expected_rule_ids": [
+      "missing-cache"
+    ]
+  },
+  {
+    "id": "missing-cache-inventory",
+    "category": "performance",
+    "diff": "+ def get_inventory_pricing_table():\n+     return external_api.fetch_pricing()  # called on every request",
+    "expected_rule_ids": [
+      "missing-cache"
+    ]
+  },
+  {
+    "id": "blocking-call-in-event-loop-orders",
+    "category": "performance",
+    "diff": "+ async def process_order(id):\n+     time.sleep(2)\n+     return db.get(id)",
+    "expected_rule_ids": [
+      "blocking-call-in-event-loop"
+    ]
+  },
+  {
+    "id": "blocking-call-in-event-loop-invoices",
+    "category": "performance",
+    "diff": "+ async def generate_invoice(id):\n+     time.sleep(2)\n+     return db.get(id)",
+    "expected_rule_ids": [
+      "blocking-call-in-event-loop"
+    ]
+  },
+  {
+    "id": "blocking-call-in-event-loop-shipments",
+    "category": "performance",
+    "diff": "+ async def track_shipment(id):\n+     time.sleep(2)\n+     return db.get(id)",
+    "expected_rule_ids": [
+      "blocking-call-in-event-loop"
+    ]
+  },
+  {
+    "id": "blocking-call-in-event-loop-payments",
+    "category": "performance",
+    "diff": "+ async def charge_card(id):\n+     time.sleep(2)\n+     return db.get(id)",
+    "expected_rule_ids": [
+      "blocking-call-in-event-loop"
+    ]
+  },
+  {
+    "id": "blocking-call-in-event-loop-inventory",
+    "category": "performance",
+    "diff": "+ async def restock_item(id):\n+     time.sleep(2)\n+     return db.get(id)",
+    "expected_rule_ids": [
+      "blocking-call-in-event-loop"
+    ]
+  },
+  {
+    "id": "missing-docstring-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id, amount):\n+     return customer_id * amount",
+    "expected_rule_ids": [
+      "missing-docstring"
+    ]
+  },
+  {
+    "id": "missing-docstring-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id, amount):\n+     return account_id * amount",
+    "expected_rule_ids": [
+      "missing-docstring"
+    ]
+  },
+  {
+    "id": "missing-docstring-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id, amount):\n+     return warehouse_id * amount",
+    "expected_rule_ids": [
+      "missing-docstring"
+    ]
+  },
+  {
+    "id": "missing-docstring-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id, amount):\n+     return merchant_id * amount",
+    "expected_rule_ids": [
+      "missing-docstring"
+    ]
+  },
+  {
+    "id": "missing-docstring-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id, amount):\n+     return supplier_id * amount",
+    "expected_rule_ids": [
+      "missing-docstring"
+    ]
+  },
+  {
+    "id": "outdated-docstring-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id):\n+     \"\"\"Returns the customer count. Now returns the customer total.\"\"\"\n+     return db.sum_totals(customer_id)",
+    "expected_rule_ids": [
+      "outdated-docstring"
+    ]
+  },
+  {
+    "id": "outdated-docstring-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id):\n+     \"\"\"Returns the account count. Now returns the account total.\"\"\"\n+     return db.sum_totals(account_id)",
+    "expected_rule_ids": [
+      "outdated-docstring"
+    ]
+  },
+  {
+    "id": "outdated-docstring-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id):\n+     \"\"\"Returns the warehouse count. Now returns the warehouse total.\"\"\"\n+     return db.sum_totals(warehouse_id)",
+    "expected_rule_ids": [
+      "outdated-docstring"
+    ]
+  },
+  {
+    "id": "outdated-docstring-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id):\n+     \"\"\"Returns the merchant count. Now returns the merchant total.\"\"\"\n+     return db.sum_totals(merchant_id)",
+    "expected_rule_ids": [
+      "outdated-docstring"
+    ]
+  },
+  {
+    "id": "outdated-docstring-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id):\n+     \"\"\"Returns the supplier count. Now returns the supplier total.\"\"\"\n+     return db.sum_totals(supplier_id)",
+    "expected_rule_ids": [
+      "outdated-docstring"
+    ]
+  },
+  {
+    "id": "missing-type-hints-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id, amount, currency):\n+     return amount * FX[currency]",
+    "expected_rule_ids": [
+      "missing-type-hints"
+    ]
+  },
+  {
+    "id": "missing-type-hints-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id, amount, currency):\n+     return amount * FX[currency]",
+    "expected_rule_ids": [
+      "missing-type-hints"
+    ]
+  },
+  {
+    "id": "missing-type-hints-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id, amount, currency):\n+     return amount * FX[currency]",
+    "expected_rule_ids": [
+      "missing-type-hints"
+    ]
+  },
+  {
+    "id": "missing-type-hints-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id, amount, currency):\n+     return amount * FX[currency]",
+    "expected_rule_ids": [
+      "missing-type-hints"
+    ]
+  },
+  {
+    "id": "missing-type-hints-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id, amount, currency):\n+     return amount * FX[currency]",
+    "expected_rule_ids": [
+      "missing-type-hints"
+    ]
+  },
+  {
+    "id": "missing-param-doc-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id, retries):\n+     \"\"\"Processes the orders record.\"\"\"\n+     return _do(customer_id, retries)",
+    "expected_rule_ids": [
+      "missing-param-doc"
+    ]
+  },
+  {
+    "id": "missing-param-doc-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id, retries):\n+     \"\"\"Processes the invoices record.\"\"\"\n+     return _do(account_id, retries)",
+    "expected_rule_ids": [
+      "missing-param-doc"
+    ]
+  },
+  {
+    "id": "missing-param-doc-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id, retries):\n+     \"\"\"Processes the shipments record.\"\"\"\n+     return _do(warehouse_id, retries)",
+    "expected_rule_ids": [
+      "missing-param-doc"
+    ]
+  },
+  {
+    "id": "missing-param-doc-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id, retries):\n+     \"\"\"Processes the payments record.\"\"\"\n+     return _do(merchant_id, retries)",
+    "expected_rule_ids": [
+      "missing-param-doc"
+    ]
+  },
+  {
+    "id": "missing-param-doc-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id, retries):\n+     \"\"\"Processes the inventory record.\"\"\"\n+     return _do(supplier_id, retries)",
+    "expected_rule_ids": [
+      "missing-param-doc"
+    ]
+  },
+  {
+    "id": "missing-return-doc-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id):\n+     \"\"\"Looks up the customer record.\"\"\"\n+     return db.get(customer_id)",
+    "expected_rule_ids": [
+      "missing-return-doc"
+    ]
+  },
+  {
+    "id": "missing-return-doc-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id):\n+     \"\"\"Looks up the account record.\"\"\"\n+     return db.get(account_id)",
+    "expected_rule_ids": [
+      "missing-return-doc"
+    ]
+  },
+  {
+    "id": "missing-return-doc-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id):\n+     \"\"\"Looks up the warehouse record.\"\"\"\n+     return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "missing-return-doc"
+    ]
+  },
+  {
+    "id": "missing-return-doc-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id):\n+     \"\"\"Looks up the merchant record.\"\"\"\n+     return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "missing-return-doc"
+    ]
+  },
+  {
+    "id": "missing-return-doc-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id):\n+     \"\"\"Looks up the supplier record.\"\"\"\n+     return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "missing-return-doc"
+    ]
+  },
+  {
+    "id": "unclear-function-name-orders",
+    "category": "documentation",
+    "diff": "+ def do_orders_thing(x, y):\n+     return x if x.status == y else None",
+    "expected_rule_ids": [
+      "unclear-function-name"
+    ]
+  },
+  {
+    "id": "unclear-function-name-invoices",
+    "category": "documentation",
+    "diff": "+ def do_invoices_thing(x, y):\n+     return x if x.status == y else None",
+    "expected_rule_ids": [
+      "unclear-function-name"
+    ]
+  },
+  {
+    "id": "unclear-function-name-shipments",
+    "category": "documentation",
+    "diff": "+ def do_shipments_thing(x, y):\n+     return x if x.status == y else None",
+    "expected_rule_ids": [
+      "unclear-function-name"
+    ]
+  },
+  {
+    "id": "unclear-function-name-payments",
+    "category": "documentation",
+    "diff": "+ def do_payments_thing(x, y):\n+     return x if x.status == y else None",
+    "expected_rule_ids": [
+      "unclear-function-name"
+    ]
+  },
+  {
+    "id": "unclear-function-name-inventory",
+    "category": "documentation",
+    "diff": "+ def do_inventory_thing(x, y):\n+     return x if x.status == y else None",
+    "expected_rule_ids": [
+      "unclear-function-name"
+    ]
+  },
+  {
+    "id": "missing-module-docstring-orders",
+    "category": "documentation",
+    "diff": "+ import db\n+ def process_order(customer_id):\n+     return db.get(customer_id)",
+    "expected_rule_ids": [
+      "missing-module-docstring"
+    ]
+  },
+  {
+    "id": "missing-module-docstring-invoices",
+    "category": "documentation",
+    "diff": "+ import db\n+ def generate_invoice(account_id):\n+     return db.get(account_id)",
+    "expected_rule_ids": [
+      "missing-module-docstring"
+    ]
+  },
+  {
+    "id": "missing-module-docstring-shipments",
+    "category": "documentation",
+    "diff": "+ import db\n+ def track_shipment(warehouse_id):\n+     return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "missing-module-docstring"
+    ]
+  },
+  {
+    "id": "missing-module-docstring-payments",
+    "category": "documentation",
+    "diff": "+ import db\n+ def charge_card(merchant_id):\n+     return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "missing-module-docstring"
+    ]
+  },
+  {
+    "id": "missing-module-docstring-inventory",
+    "category": "documentation",
+    "diff": "+ import db\n+ def restock_item(supplier_id):\n+     return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "missing-module-docstring"
+    ]
+  },
+  {
+    "id": "missing-exception-doc-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id):\n+     \"\"\"Fetches the orders record.\"\"\"\n+     if not db.exists(customer_id):\n+         raise CustomerNotFoundError(id)",
+    "expected_rule_ids": [
+      "missing-exception-doc"
+    ]
+  },
+  {
+    "id": "missing-exception-doc-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id):\n+     \"\"\"Fetches the invoices record.\"\"\"\n+     if not db.exists(account_id):\n+         raise AccountNotFoundError(id)",
+    "expected_rule_ids": [
+      "missing-exception-doc"
+    ]
+  },
+  {
+    "id": "missing-exception-doc-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id):\n+     \"\"\"Fetches the shipments record.\"\"\"\n+     if not db.exists(warehouse_id):\n+         raise WarehouseNotFoundError(id)",
+    "expected_rule_ids": [
+      "missing-exception-doc"
+    ]
+  },
+  {
+    "id": "missing-exception-doc-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id):\n+     \"\"\"Fetches the payments record.\"\"\"\n+     if not db.exists(merchant_id):\n+         raise MerchantNotFoundError(id)",
+    "expected_rule_ids": [
+      "missing-exception-doc"
+    ]
+  },
+  {
+    "id": "missing-exception-doc-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id):\n+     \"\"\"Fetches the inventory record.\"\"\"\n+     if not db.exists(supplier_id):\n+         raise SupplierNotFoundError(id)",
+    "expected_rule_ids": [
+      "missing-exception-doc"
+    ]
+  },
+  {
+    "id": "todo-without-ticket-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(customer_id):\n+     # TODO: fix this later\n+     return db.get(customer_id)",
+    "expected_rule_ids": [
+      "todo-without-ticket"
+    ]
+  },
+  {
+    "id": "todo-without-ticket-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(account_id):\n+     # TODO: fix this later\n+     return db.get(account_id)",
+    "expected_rule_ids": [
+      "todo-without-ticket"
+    ]
+  },
+  {
+    "id": "todo-without-ticket-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(warehouse_id):\n+     # TODO: fix this later\n+     return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "todo-without-ticket"
+    ]
+  },
+  {
+    "id": "todo-without-ticket-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(merchant_id):\n+     # TODO: fix this later\n+     return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "todo-without-ticket"
+    ]
+  },
+  {
+    "id": "todo-without-ticket-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(supplier_id):\n+     # TODO: fix this later\n+     return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "todo-without-ticket"
+    ]
+  },
+  {
+    "id": "missing-usage-example-orders",
+    "category": "documentation",
+    "diff": "+ def process_order(**kwargs):\n+     \"\"\"Generic orders builder accepting arbitrary keyword overrides.\"\"\"\n+     return Orders(**kwargs)",
+    "expected_rule_ids": [
+      "missing-usage-example"
+    ]
+  },
+  {
+    "id": "missing-usage-example-invoices",
+    "category": "documentation",
+    "diff": "+ def generate_invoice(**kwargs):\n+     \"\"\"Generic invoices builder accepting arbitrary keyword overrides.\"\"\"\n+     return Invoices(**kwargs)",
+    "expected_rule_ids": [
+      "missing-usage-example"
+    ]
+  },
+  {
+    "id": "missing-usage-example-shipments",
+    "category": "documentation",
+    "diff": "+ def track_shipment(**kwargs):\n+     \"\"\"Generic shipments builder accepting arbitrary keyword overrides.\"\"\"\n+     return Shipments(**kwargs)",
+    "expected_rule_ids": [
+      "missing-usage-example"
+    ]
+  },
+  {
+    "id": "missing-usage-example-payments",
+    "category": "documentation",
+    "diff": "+ def charge_card(**kwargs):\n+     \"\"\"Generic payments builder accepting arbitrary keyword overrides.\"\"\"\n+     return Payments(**kwargs)",
+    "expected_rule_ids": [
+      "missing-usage-example"
+    ]
+  },
+  {
+    "id": "missing-usage-example-inventory",
+    "category": "documentation",
+    "diff": "+ def restock_item(**kwargs):\n+     \"\"\"Generic inventory builder accepting arbitrary keyword overrides.\"\"\"\n+     return Inventory(**kwargs)",
+    "expected_rule_ids": [
+      "missing-usage-example"
+    ]
+  },
+  {
+    "id": "long-function-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     step_0 = _step_0(customer_id)\n+     step_1 = _step_1(customer_id)\n+     step_2 = _step_2(customer_id)\n+     step_3 = _step_3(customer_id)\n+     step_4 = _step_4(customer_id)\n+     step_5 = _step_5(customer_id)\n+     step_6 = _step_6(customer_id)\n+     step_7 = _step_7(customer_id)\n+     step_8 = _step_8(customer_id)\n+     step_9 = _step_9(customer_id)\n+     step_10 = _step_10(customer_id)\n+     step_11 = _step_11(customer_id)\n+     step_12 = _step_12(customer_id)\n+     step_13 = _step_13(customer_id)\n+     step_14 = _step_14(customer_id)\n+     step_15 = _step_15(customer_id)\n+     step_16 = _step_16(customer_id)\n+     step_17 = _step_17(customer_id)\n+     step_18 = _step_18(customer_id)\n+     step_19 = _step_19(customer_id)\n+     step_20 = _step_20(customer_id)\n+     step_21 = _step_21(customer_id)\n+     step_22 = _step_22(customer_id)\n+     step_23 = _step_23(customer_id)\n+     step_24 = _step_24(customer_id)",
+    "expected_rule_ids": [
+      "long-function"
+    ]
+  },
+  {
+    "id": "long-function-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     step_0 = _step_0(account_id)\n+     step_1 = _step_1(account_id)\n+     step_2 = _step_2(account_id)\n+     step_3 = _step_3(account_id)\n+     step_4 = _step_4(account_id)\n+     step_5 = _step_5(account_id)\n+     step_6 = _step_6(account_id)\n+     step_7 = _step_7(account_id)\n+     step_8 = _step_8(account_id)\n+     step_9 = _step_9(account_id)\n+     step_10 = _step_10(account_id)\n+     step_11 = _step_11(account_id)\n+     step_12 = _step_12(account_id)\n+     step_13 = _step_13(account_id)\n+     step_14 = _step_14(account_id)\n+     step_15 = _step_15(account_id)\n+     step_16 = _step_16(account_id)\n+     step_17 = _step_17(account_id)\n+     step_18 = _step_18(account_id)\n+     step_19 = _step_19(account_id)\n+     step_20 = _step_20(account_id)\n+     step_21 = _step_21(account_id)\n+     step_22 = _step_22(account_id)\n+     step_23 = _step_23(account_id)\n+     step_24 = _step_24(account_id)",
+    "expected_rule_ids": [
+      "long-function"
+    ]
+  },
+  {
+    "id": "long-function-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     step_0 = _step_0(warehouse_id)\n+     step_1 = _step_1(warehouse_id)\n+     step_2 = _step_2(warehouse_id)\n+     step_3 = _step_3(warehouse_id)\n+     step_4 = _step_4(warehouse_id)\n+     step_5 = _step_5(warehouse_id)\n+     step_6 = _step_6(warehouse_id)\n+     step_7 = _step_7(warehouse_id)\n+     step_8 = _step_8(warehouse_id)\n+     step_9 = _step_9(warehouse_id)\n+     step_10 = _step_10(warehouse_id)\n+     step_11 = _step_11(warehouse_id)\n+     step_12 = _step_12(warehouse_id)\n+     step_13 = _step_13(warehouse_id)\n+     step_14 = _step_14(warehouse_id)\n+     step_15 = _step_15(warehouse_id)\n+     step_16 = _step_16(warehouse_id)\n+     step_17 = _step_17(warehouse_id)\n+     step_18 = _step_18(warehouse_id)\n+     step_19 = _step_19(warehouse_id)\n+     step_20 = _step_20(warehouse_id)\n+     step_21 = _step_21(warehouse_id)\n+     step_22 = _step_22(warehouse_id)\n+     step_23 = _step_23(warehouse_id)\n+     step_24 = _step_24(warehouse_id)",
+    "expected_rule_ids": [
+      "long-function"
+    ]
+  },
+  {
+    "id": "long-function-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     step_0 = _step_0(merchant_id)\n+     step_1 = _step_1(merchant_id)\n+     step_2 = _step_2(merchant_id)\n+     step_3 = _step_3(merchant_id)\n+     step_4 = _step_4(merchant_id)\n+     step_5 = _step_5(merchant_id)\n+     step_6 = _step_6(merchant_id)\n+     step_7 = _step_7(merchant_id)\n+     step_8 = _step_8(merchant_id)\n+     step_9 = _step_9(merchant_id)\n+     step_10 = _step_10(merchant_id)\n+     step_11 = _step_11(merchant_id)\n+     step_12 = _step_12(merchant_id)\n+     step_13 = _step_13(merchant_id)\n+     step_14 = _step_14(merchant_id)\n+     step_15 = _step_15(merchant_id)\n+     step_16 = _step_16(merchant_id)\n+     step_17 = _step_17(merchant_id)\n+     step_18 = _step_18(merchant_id)\n+     step_19 = _step_19(merchant_id)\n+     step_20 = _step_20(merchant_id)\n+     step_21 = _step_21(merchant_id)\n+     step_22 = _step_22(merchant_id)\n+     step_23 = _step_23(merchant_id)\n+     step_24 = _step_24(merchant_id)",
+    "expected_rule_ids": [
+      "long-function"
+    ]
+  },
+  {
+    "id": "long-function-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     step_0 = _step_0(supplier_id)\n+     step_1 = _step_1(supplier_id)\n+     step_2 = _step_2(supplier_id)\n+     step_3 = _step_3(supplier_id)\n+     step_4 = _step_4(supplier_id)\n+     step_5 = _step_5(supplier_id)\n+     step_6 = _step_6(supplier_id)\n+     step_7 = _step_7(supplier_id)\n+     step_8 = _step_8(supplier_id)\n+     step_9 = _step_9(supplier_id)\n+     step_10 = _step_10(supplier_id)\n+     step_11 = _step_11(supplier_id)\n+     step_12 = _step_12(supplier_id)\n+     step_13 = _step_13(supplier_id)\n+     step_14 = _step_14(supplier_id)\n+     step_15 = _step_15(supplier_id)\n+     step_16 = _step_16(supplier_id)\n+     step_17 = _step_17(supplier_id)\n+     step_18 = _step_18(supplier_id)\n+     step_19 = _step_19(supplier_id)\n+     step_20 = _step_20(supplier_id)\n+     step_21 = _step_21(supplier_id)\n+     step_22 = _step_22(supplier_id)\n+     step_23 = _step_23(supplier_id)\n+     step_24 = _step_24(supplier_id)",
+    "expected_rule_ids": [
+      "long-function"
+    ]
+  },
+  {
+    "id": "deeply-nested-conditionals-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer):\n+     if customer.active:\n+         if customer.verified:\n+             if customer.balance > 0:\n+                 if customer.region == 'US':\n+                     return True",
+    "expected_rule_ids": [
+      "deeply-nested-conditionals"
+    ]
+  },
+  {
+    "id": "deeply-nested-conditionals-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account):\n+     if account.active:\n+         if account.verified:\n+             if account.balance > 0:\n+                 if account.region == 'US':\n+                     return True",
+    "expected_rule_ids": [
+      "deeply-nested-conditionals"
+    ]
+  },
+  {
+    "id": "deeply-nested-conditionals-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse):\n+     if warehouse.active:\n+         if warehouse.verified:\n+             if warehouse.balance > 0:\n+                 if warehouse.region == 'US':\n+                     return True",
+    "expected_rule_ids": [
+      "deeply-nested-conditionals"
+    ]
+  },
+  {
+    "id": "deeply-nested-conditionals-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant):\n+     if merchant.active:\n+         if merchant.verified:\n+             if merchant.balance > 0:\n+                 if merchant.region == 'US':\n+                     return True",
+    "expected_rule_ids": [
+      "deeply-nested-conditionals"
+    ]
+  },
+  {
+    "id": "deeply-nested-conditionals-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier):\n+     if supplier.active:\n+         if supplier.verified:\n+             if supplier.balance > 0:\n+                 if supplier.region == 'US':\n+                     return True",
+    "expected_rule_ids": [
+      "deeply-nested-conditionals"
+    ]
+  },
+  {
+    "id": "magic-number-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     return db.get(customer_id, timeout=86400)",
+    "expected_rule_ids": [
+      "magic-number"
+    ]
+  },
+  {
+    "id": "magic-number-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     return db.get(account_id, timeout=86400)",
+    "expected_rule_ids": [
+      "magic-number"
+    ]
+  },
+  {
+    "id": "magic-number-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     return db.get(warehouse_id, timeout=86400)",
+    "expected_rule_ids": [
+      "magic-number"
+    ]
+  },
+  {
+    "id": "magic-number-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     return db.get(merchant_id, timeout=86400)",
+    "expected_rule_ids": [
+      "magic-number"
+    ]
+  },
+  {
+    "id": "magic-number-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     return db.get(supplier_id, timeout=86400)",
+    "expected_rule_ids": [
+      "magic-number"
+    ]
+  },
+  {
+    "id": "god-class-orders",
+    "category": "code_smell",
+    "diff": "+ class CustomerManager:\n+     def op_0(self): pass\n+     def op_1(self): pass\n+     def op_2(self): pass\n+     def op_3(self): pass\n+     def op_4(self): pass\n+     def op_5(self): pass\n+     def op_6(self): pass\n+     def op_7(self): pass\n+     def op_8(self): pass\n+     def op_9(self): pass\n+     def op_10(self): pass\n+     def op_11(self): pass\n+     def op_12(self): pass\n+     def op_13(self): pass\n+     def op_14(self): pass\n+     def op_15(self): pass\n+     def op_16(self): pass\n+     def op_17(self): pass\n+     def op_18(self): pass\n+     def op_19(self): pass",
+    "expected_rule_ids": [
+      "god-class"
+    ]
+  },
+  {
+    "id": "god-class-invoices",
+    "category": "code_smell",
+    "diff": "+ class AccountManager:\n+     def op_0(self): pass\n+     def op_1(self): pass\n+     def op_2(self): pass\n+     def op_3(self): pass\n+     def op_4(self): pass\n+     def op_5(self): pass\n+     def op_6(self): pass\n+     def op_7(self): pass\n+     def op_8(self): pass\n+     def op_9(self): pass\n+     def op_10(self): pass\n+     def op_11(self): pass\n+     def op_12(self): pass\n+     def op_13(self): pass\n+     def op_14(self): pass\n+     def op_15(self): pass\n+     def op_16(self): pass\n+     def op_17(self): pass\n+     def op_18(self): pass\n+     def op_19(self): pass",
+    "expected_rule_ids": [
+      "god-class"
+    ]
+  },
+  {
+    "id": "god-class-shipments",
+    "category": "code_smell",
+    "diff": "+ class WarehouseManager:\n+     def op_0(self): pass\n+     def op_1(self): pass\n+     def op_2(self): pass\n+     def op_3(self): pass\n+     def op_4(self): pass\n+     def op_5(self): pass\n+     def op_6(self): pass\n+     def op_7(self): pass\n+     def op_8(self): pass\n+     def op_9(self): pass\n+     def op_10(self): pass\n+     def op_11(self): pass\n+     def op_12(self): pass\n+     def op_13(self): pass\n+     def op_14(self): pass\n+     def op_15(self): pass\n+     def op_16(self): pass\n+     def op_17(self): pass\n+     def op_18(self): pass\n+     def op_19(self): pass",
+    "expected_rule_ids": [
+      "god-class"
+    ]
+  },
+  {
+    "id": "god-class-payments",
+    "category": "code_smell",
+    "diff": "+ class MerchantManager:\n+     def op_0(self): pass\n+     def op_1(self): pass\n+     def op_2(self): pass\n+     def op_3(self): pass\n+     def op_4(self): pass\n+     def op_5(self): pass\n+     def op_6(self): pass\n+     def op_7(self): pass\n+     def op_8(self): pass\n+     def op_9(self): pass\n+     def op_10(self): pass\n+     def op_11(self): pass\n+     def op_12(self): pass\n+     def op_13(self): pass\n+     def op_14(self): pass\n+     def op_15(self): pass\n+     def op_16(self): pass\n+     def op_17(self): pass\n+     def op_18(self): pass\n+     def op_19(self): pass",
+    "expected_rule_ids": [
+      "god-class"
+    ]
+  },
+  {
+    "id": "god-class-inventory",
+    "category": "code_smell",
+    "diff": "+ class SupplierManager:\n+     def op_0(self): pass\n+     def op_1(self): pass\n+     def op_2(self): pass\n+     def op_3(self): pass\n+     def op_4(self): pass\n+     def op_5(self): pass\n+     def op_6(self): pass\n+     def op_7(self): pass\n+     def op_8(self): pass\n+     def op_9(self): pass\n+     def op_10(self): pass\n+     def op_11(self): pass\n+     def op_12(self): pass\n+     def op_13(self): pass\n+     def op_14(self): pass\n+     def op_15(self): pass\n+     def op_16(self): pass\n+     def op_17(self): pass\n+     def op_18(self): pass\n+     def op_19(self): pass",
+    "expected_rule_ids": [
+      "god-class"
+    ]
+  },
+  {
+    "id": "mutable-default-argument-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id, tags=[]):\n+     tags.append(customer_id)\n+     return tags",
+    "expected_rule_ids": [
+      "mutable-default-argument"
+    ]
+  },
+  {
+    "id": "mutable-default-argument-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id, tags=[]):\n+     tags.append(account_id)\n+     return tags",
+    "expected_rule_ids": [
+      "mutable-default-argument"
+    ]
+  },
+  {
+    "id": "mutable-default-argument-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id, tags=[]):\n+     tags.append(warehouse_id)\n+     return tags",
+    "expected_rule_ids": [
+      "mutable-default-argument"
+    ]
+  },
+  {
+    "id": "mutable-default-argument-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id, tags=[]):\n+     tags.append(merchant_id)\n+     return tags",
+    "expected_rule_ids": [
+      "mutable-default-argument"
+    ]
+  },
+  {
+    "id": "mutable-default-argument-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id, tags=[]):\n+     tags.append(supplier_id)\n+     return tags",
+    "expected_rule_ids": [
+      "mutable-default-argument"
+    ]
+  },
+  {
+    "id": "broad-exception-catch-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     try:\n+         return db.get(customer_id)\n+     except Exception:\n+         pass",
+    "expected_rule_ids": [
+      "broad-exception-catch"
+    ]
+  },
+  {
+    "id": "broad-exception-catch-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     try:\n+         return db.get(account_id)\n+     except Exception:\n+         pass",
+    "expected_rule_ids": [
+      "broad-exception-catch"
+    ]
+  },
+  {
+    "id": "broad-exception-catch-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     try:\n+         return db.get(warehouse_id)\n+     except Exception:\n+         pass",
+    "expected_rule_ids": [
+      "broad-exception-catch"
+    ]
+  },
+  {
+    "id": "broad-exception-catch-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     try:\n+         return db.get(merchant_id)\n+     except Exception:\n+         pass",
+    "expected_rule_ids": [
+      "broad-exception-catch"
+    ]
+  },
+  {
+    "id": "broad-exception-catch-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     try:\n+         return db.get(supplier_id)\n+     except Exception:\n+         pass",
+    "expected_rule_ids": [
+      "broad-exception-catch"
+    ]
+  },
+  {
+    "id": "unused-variable-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     unused_flag = True\n+     return db.get(customer_id)",
+    "expected_rule_ids": [
+      "unused-variable"
+    ]
+  },
+  {
+    "id": "unused-variable-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     unused_flag = True\n+     return db.get(account_id)",
+    "expected_rule_ids": [
+      "unused-variable"
+    ]
+  },
+  {
+    "id": "unused-variable-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     unused_flag = True\n+     return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "unused-variable"
+    ]
+  },
+  {
+    "id": "unused-variable-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     unused_flag = True\n+     return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "unused-variable"
+    ]
+  },
+  {
+    "id": "unused-variable-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     unused_flag = True\n+     return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "unused-variable"
+    ]
+  },
+  {
+    "id": "inconsistent-naming-orders",
+    "category": "code_smell",
+    "diff": "+ customerId = 1\n+ customer_id_2 = 2\n+ CUSTOMERID3 = 3",
+    "expected_rule_ids": [
+      "inconsistent-naming"
+    ]
+  },
+  {
+    "id": "inconsistent-naming-invoices",
+    "category": "code_smell",
+    "diff": "+ accountId = 1\n+ account_id_2 = 2\n+ ACCOUNTID3 = 3",
+    "expected_rule_ids": [
+      "inconsistent-naming"
+    ]
+  },
+  {
+    "id": "inconsistent-naming-shipments",
+    "category": "code_smell",
+    "diff": "+ warehouseId = 1\n+ warehouse_id_2 = 2\n+ WAREHOUSEID3 = 3",
+    "expected_rule_ids": [
+      "inconsistent-naming"
+    ]
+  },
+  {
+    "id": "inconsistent-naming-payments",
+    "category": "code_smell",
+    "diff": "+ merchantId = 1\n+ merchant_id_2 = 2\n+ MERCHANTID3 = 3",
+    "expected_rule_ids": [
+      "inconsistent-naming"
+    ]
+  },
+  {
+    "id": "inconsistent-naming-inventory",
+    "category": "code_smell",
+    "diff": "+ supplierId = 1\n+ supplier_id_2 = 2\n+ SUPPLIERID3 = 3",
+    "expected_rule_ids": [
+      "inconsistent-naming"
+    ]
+  },
+  {
+    "id": "dead-code-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     return db.get(customer_id)\n+     print('unreachable')",
+    "expected_rule_ids": [
+      "dead-code"
+    ]
+  },
+  {
+    "id": "dead-code-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     return db.get(account_id)\n+     print('unreachable')",
+    "expected_rule_ids": [
+      "dead-code"
+    ]
+  },
+  {
+    "id": "dead-code-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     return db.get(warehouse_id)\n+     print('unreachable')",
+    "expected_rule_ids": [
+      "dead-code"
+    ]
+  },
+  {
+    "id": "dead-code-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     return db.get(merchant_id)\n+     print('unreachable')",
+    "expected_rule_ids": [
+      "dead-code"
+    ]
+  },
+  {
+    "id": "dead-code-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     return db.get(supplier_id)\n+     print('unreachable')",
+    "expected_rule_ids": [
+      "dead-code"
+    ]
+  },
+  {
+    "id": "print-debugging-left-in-orders",
+    "category": "code_smell",
+    "diff": "+ def process_order(customer_id):\n+     print('DEBUG', customer_id)\n+     return db.get(customer_id)",
+    "expected_rule_ids": [
+      "print-debugging-left-in"
+    ]
+  },
+  {
+    "id": "print-debugging-left-in-invoices",
+    "category": "code_smell",
+    "diff": "+ def generate_invoice(account_id):\n+     print('DEBUG', account_id)\n+     return db.get(account_id)",
+    "expected_rule_ids": [
+      "print-debugging-left-in"
+    ]
+  },
+  {
+    "id": "print-debugging-left-in-shipments",
+    "category": "code_smell",
+    "diff": "+ def track_shipment(warehouse_id):\n+     print('DEBUG', warehouse_id)\n+     return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "print-debugging-left-in"
+    ]
+  },
+  {
+    "id": "print-debugging-left-in-payments",
+    "category": "code_smell",
+    "diff": "+ def charge_card(merchant_id):\n+     print('DEBUG', merchant_id)\n+     return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "print-debugging-left-in"
+    ]
+  },
+  {
+    "id": "print-debugging-left-in-inventory",
+    "category": "code_smell",
+    "diff": "+ def restock_item(supplier_id):\n+     print('DEBUG', supplier_id)\n+     return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "print-debugging-left-in"
+    ]
+  },
+  {
+    "id": "duplicated-block-orders",
+    "category": "duplication",
+    "diff": "+ def process_order_a(customer_id):\n+     record = db.get(customer_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()\n+ def process_order_b(customer_id):\n+     record = db.get(customer_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()",
+    "expected_rule_ids": [
+      "duplicated-block"
+    ]
+  },
+  {
+    "id": "duplicated-block-invoices",
+    "category": "duplication",
+    "diff": "+ def generate_invoice_a(account_id):\n+     record = db.get(account_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()\n+ def generate_invoice_b(account_id):\n+     record = db.get(account_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()",
+    "expected_rule_ids": [
+      "duplicated-block"
+    ]
+  },
+  {
+    "id": "duplicated-block-shipments",
+    "category": "duplication",
+    "diff": "+ def track_shipment_a(warehouse_id):\n+     record = db.get(warehouse_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()\n+ def track_shipment_b(warehouse_id):\n+     record = db.get(warehouse_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()",
+    "expected_rule_ids": [
+      "duplicated-block"
+    ]
+  },
+  {
+    "id": "duplicated-block-payments",
+    "category": "duplication",
+    "diff": "+ def charge_card_a(merchant_id):\n+     record = db.get(merchant_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()\n+ def charge_card_b(merchant_id):\n+     record = db.get(merchant_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()",
+    "expected_rule_ids": [
+      "duplicated-block"
+    ]
+  },
+  {
+    "id": "duplicated-block-inventory",
+    "category": "duplication",
+    "diff": "+ def restock_item_a(supplier_id):\n+     record = db.get(supplier_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()\n+ def restock_item_b(supplier_id):\n+     record = db.get(supplier_id)\n+     if record is None:\n+         raise NotFoundError(id)\n+     return record.normalize()",
+    "expected_rule_ids": [
+      "duplicated-block"
+    ]
+  },
+  {
+    "id": "copy-pasted-function-orders",
+    "category": "duplication",
+    "diff": "+ def compute_orders_total(items):\n+     return sum(i.amount for i in items if i.active)\n+ def compute_orders_total_v2(items):\n+     return sum(i.amount for i in items if i.active)",
+    "expected_rule_ids": [
+      "copy-pasted-function"
+    ]
+  },
+  {
+    "id": "copy-pasted-function-invoices",
+    "category": "duplication",
+    "diff": "+ def compute_invoices_total(items):\n+     return sum(i.amount for i in items if i.active)\n+ def compute_invoices_total_v2(items):\n+     return sum(i.amount for i in items if i.active)",
+    "expected_rule_ids": [
+      "copy-pasted-function"
+    ]
+  },
+  {
+    "id": "copy-pasted-function-shipments",
+    "category": "duplication",
+    "diff": "+ def compute_shipments_total(items):\n+     return sum(i.amount for i in items if i.active)\n+ def compute_shipments_total_v2(items):\n+     return sum(i.amount for i in items if i.active)",
+    "expected_rule_ids": [
+      "copy-pasted-function"
+    ]
+  },
+  {
+    "id": "copy-pasted-function-payments",
+    "category": "duplication",
+    "diff": "+ def compute_payments_total(items):\n+     return sum(i.amount for i in items if i.active)\n+ def compute_payments_total_v2(items):\n+     return sum(i.amount for i in items if i.active)",
+    "expected_rule_ids": [
+      "copy-pasted-function"
+    ]
+  },
+  {
+    "id": "copy-pasted-function-inventory",
+    "category": "duplication",
+    "diff": "+ def compute_inventory_total(items):\n+     return sum(i.amount for i in items if i.active)\n+ def compute_inventory_total_v2(items):\n+     return sum(i.amount for i in items if i.active)",
+    "expected_rule_ids": [
+      "copy-pasted-function"
+    ]
+  },
+  {
+    "id": "repeated-validation-logic-orders",
+    "category": "duplication",
+    "diff": "+ def validate_process_order_a(customer):\n+     if not customer.email or '@' not in customer.email:\n+         raise ValueError('bad email')\n+ def validate_process_order_b(customer):\n+     if not customer.email or '@' not in customer.email:\n+         raise ValueError('bad email')",
+    "expected_rule_ids": [
+      "repeated-validation-logic"
+    ]
+  },
+  {
+    "id": "repeated-validation-logic-invoices",
+    "category": "duplication",
+    "diff": "+ def validate_generate_invoice_a(account):\n+     if not account.email or '@' not in account.email:\n+         raise ValueError('bad email')\n+ def validate_generate_invoice_b(account):\n+     if not account.email or '@' not in account.email:\n+         raise ValueError('bad email')",
+    "expected_rule_ids": [
+      "repeated-validation-logic"
+    ]
+  },
+  {
+    "id": "repeated-validation-logic-shipments",
+    "category": "duplication",
+    "diff": "+ def validate_track_shipment_a(warehouse):\n+     if not warehouse.email or '@' not in warehouse.email:\n+         raise ValueError('bad email')\n+ def validate_track_shipment_b(warehouse):\n+     if not warehouse.email or '@' not in warehouse.email:\n+         raise ValueError('bad email')",
+    "expected_rule_ids": [
+      "repeated-validation-logic"
+    ]
+  },
+  {
+    "id": "repeated-validation-logic-payments",
+    "category": "duplication",
+    "diff": "+ def validate_charge_card_a(merchant):\n+     if not merchant.email or '@' not in merchant.email:\n+         raise ValueError('bad email')\n+ def validate_charge_card_b(merchant):\n+     if not merchant.email or '@' not in merchant.email:\n+         raise ValueError('bad email')",
+    "expected_rule_ids": [
+      "repeated-validation-logic"
+    ]
+  },
+  {
+    "id": "repeated-validation-logic-inventory",
+    "category": "duplication",
+    "diff": "+ def validate_restock_item_a(supplier):\n+     if not supplier.email or '@' not in supplier.email:\n+         raise ValueError('bad email')\n+ def validate_restock_item_b(supplier):\n+     if not supplier.email or '@' not in supplier.email:\n+         raise ValueError('bad email')",
+    "expected_rule_ids": [
+      "repeated-validation-logic"
+    ]
+  },
+  {
+    "id": "duplicated-error-handling-orders",
+    "category": "duplication",
+    "diff": "+ except CustomerError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise\n+ except CustomerTimeoutError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise",
+    "expected_rule_ids": [
+      "duplicated-error-handling"
+    ]
+  },
+  {
+    "id": "duplicated-error-handling-invoices",
+    "category": "duplication",
+    "diff": "+ except AccountError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise\n+ except AccountTimeoutError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise",
+    "expected_rule_ids": [
+      "duplicated-error-handling"
+    ]
+  },
+  {
+    "id": "duplicated-error-handling-shipments",
+    "category": "duplication",
+    "diff": "+ except WarehouseError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise\n+ except WarehouseTimeoutError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise",
+    "expected_rule_ids": [
+      "duplicated-error-handling"
+    ]
+  },
+  {
+    "id": "duplicated-error-handling-payments",
+    "category": "duplication",
+    "diff": "+ except MerchantError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise\n+ except MerchantTimeoutError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise",
+    "expected_rule_ids": [
+      "duplicated-error-handling"
+    ]
+  },
+  {
+    "id": "duplicated-error-handling-inventory",
+    "category": "duplication",
+    "diff": "+ except SupplierError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise\n+ except SupplierTimeoutError as e:\n+     log.error(str(e)); metrics.incr('errors'); raise",
+    "expected_rule_ids": [
+      "duplicated-error-handling"
+    ]
+  },
+  {
+    "id": "duplicated-constant-definition-orders",
+    "category": "duplication",
+    "diff": "+ MAX_ORDERS_RETRIES = 3\n+ MAX_ORDERS_ATTEMPTS = 3  # same value, different name",
+    "expected_rule_ids": [
+      "duplicated-constant-definition"
+    ]
+  },
+  {
+    "id": "duplicated-constant-definition-invoices",
+    "category": "duplication",
+    "diff": "+ MAX_INVOICES_RETRIES = 3\n+ MAX_INVOICES_ATTEMPTS = 3  # same value, different name",
+    "expected_rule_ids": [
+      "duplicated-constant-definition"
+    ]
+  },
+  {
+    "id": "duplicated-constant-definition-shipments",
+    "category": "duplication",
+    "diff": "+ MAX_SHIPMENTS_RETRIES = 3\n+ MAX_SHIPMENTS_ATTEMPTS = 3  # same value, different name",
+    "expected_rule_ids": [
+      "duplicated-constant-definition"
+    ]
+  },
+  {
+    "id": "duplicated-constant-definition-payments",
+    "category": "duplication",
+    "diff": "+ MAX_PAYMENTS_RETRIES = 3\n+ MAX_PAYMENTS_ATTEMPTS = 3  # same value, different name",
+    "expected_rule_ids": [
+      "duplicated-constant-definition"
+    ]
+  },
+  {
+    "id": "duplicated-constant-definition-inventory",
+    "category": "duplication",
+    "diff": "+ MAX_INVENTORY_RETRIES = 3\n+ MAX_INVENTORY_ATTEMPTS = 3  # same value, different name",
+    "expected_rule_ids": [
+      "duplicated-constant-definition"
+    ]
+  },
+  {
+    "id": "near-duplicate-test-orders",
+    "category": "duplication",
+    "diff": "+ def test_process_order_returns_record():\n+     assert process_order(1) is not None\n+ def test_process_order_returns_record_v2():\n+     assert process_order(1) is not None",
+    "expected_rule_ids": [
+      "near-duplicate-test"
+    ]
+  },
+  {
+    "id": "near-duplicate-test-invoices",
+    "category": "duplication",
+    "diff": "+ def test_generate_invoice_returns_record():\n+     assert generate_invoice(1) is not None\n+ def test_generate_invoice_returns_record_v2():\n+     assert generate_invoice(1) is not None",
+    "expected_rule_ids": [
+      "near-duplicate-test"
+    ]
+  },
+  {
+    "id": "near-duplicate-test-shipments",
+    "category": "duplication",
+    "diff": "+ def test_track_shipment_returns_record():\n+     assert track_shipment(1) is not None\n+ def test_track_shipment_returns_record_v2():\n+     assert track_shipment(1) is not None",
+    "expected_rule_ids": [
+      "near-duplicate-test"
+    ]
+  },
+  {
+    "id": "near-duplicate-test-payments",
+    "category": "duplication",
+    "diff": "+ def test_charge_card_returns_record():\n+     assert charge_card(1) is not None\n+ def test_charge_card_returns_record_v2():\n+     assert charge_card(1) is not None",
+    "expected_rule_ids": [
+      "near-duplicate-test"
+    ]
+  },
+  {
+    "id": "near-duplicate-test-inventory",
+    "category": "duplication",
+    "diff": "+ def test_restock_item_returns_record():\n+     assert restock_item(1) is not None\n+ def test_restock_item_returns_record_v2():\n+     assert restock_item(1) is not None",
+    "expected_rule_ids": [
+      "near-duplicate-test"
+    ]
+  },
+  {
+    "id": "duplicated-config-parsing-orders",
+    "category": "duplication",
+    "diff": "+ orders_timeout = int(os.environ.get('ORDERS_TIMEOUT', '30'))\n+ orders_retry_timeout = int(os.environ.get('ORDERS_TIMEOUT', '30'))",
+    "expected_rule_ids": [
+      "duplicated-config-parsing"
+    ]
+  },
+  {
+    "id": "duplicated-config-parsing-invoices",
+    "category": "duplication",
+    "diff": "+ invoices_timeout = int(os.environ.get('INVOICES_TIMEOUT', '30'))\n+ invoices_retry_timeout = int(os.environ.get('INVOICES_TIMEOUT', '30'))",
+    "expected_rule_ids": [
+      "duplicated-config-parsing"
+    ]
+  },
+  {
+    "id": "duplicated-config-parsing-shipments",
+    "category": "duplication",
+    "diff": "+ shipments_timeout = int(os.environ.get('SHIPMENTS_TIMEOUT', '30'))\n+ shipments_retry_timeout = int(os.environ.get('SHIPMENTS_TIMEOUT', '30'))",
+    "expected_rule_ids": [
+      "duplicated-config-parsing"
+    ]
+  },
+  {
+    "id": "duplicated-config-parsing-payments",
+    "category": "duplication",
+    "diff": "+ payments_timeout = int(os.environ.get('PAYMENTS_TIMEOUT', '30'))\n+ payments_retry_timeout = int(os.environ.get('PAYMENTS_TIMEOUT', '30'))",
+    "expected_rule_ids": [
+      "duplicated-config-parsing"
+    ]
+  },
+  {
+    "id": "duplicated-config-parsing-inventory",
+    "category": "duplication",
+    "diff": "+ inventory_timeout = int(os.environ.get('INVENTORY_TIMEOUT', '30'))\n+ inventory_retry_timeout = int(os.environ.get('INVENTORY_TIMEOUT', '30'))",
+    "expected_rule_ids": [
+      "duplicated-config-parsing"
+    ]
+  },
+  {
+    "id": "repeated-sql-query-string-orders",
+    "category": "duplication",
+    "diff": "+ q1 = f\"SELECT * FROM orders WHERE status='active'\"\n+ q2 = f\"SELECT * FROM orders WHERE status='active'\"",
+    "expected_rule_ids": [
+      "repeated-sql-query-string"
+    ]
+  },
+  {
+    "id": "repeated-sql-query-string-invoices",
+    "category": "duplication",
+    "diff": "+ q1 = f\"SELECT * FROM invoices WHERE status='active'\"\n+ q2 = f\"SELECT * FROM invoices WHERE status='active'\"",
+    "expected_rule_ids": [
+      "repeated-sql-query-string"
+    ]
+  },
+  {
+    "id": "repeated-sql-query-string-shipments",
+    "category": "duplication",
+    "diff": "+ q1 = f\"SELECT * FROM shipments WHERE status='active'\"\n+ q2 = f\"SELECT * FROM shipments WHERE status='active'\"",
+    "expected_rule_ids": [
+      "repeated-sql-query-string"
+    ]
+  },
+  {
+    "id": "repeated-sql-query-string-payments",
+    "category": "duplication",
+    "diff": "+ q1 = f\"SELECT * FROM payments WHERE status='active'\"\n+ q2 = f\"SELECT * FROM payments WHERE status='active'\"",
+    "expected_rule_ids": [
+      "repeated-sql-query-string"
+    ]
+  },
+  {
+    "id": "repeated-sql-query-string-inventory",
+    "category": "duplication",
+    "diff": "+ q1 = f\"SELECT * FROM inventory WHERE status='active'\"\n+ q2 = f\"SELECT * FROM inventory WHERE status='active'\"",
+    "expected_rule_ids": [
+      "repeated-sql-query-string"
+    ]
+  },
+  {
+    "id": "duplicated-serialization-logic-orders",
+    "category": "duplication",
+    "diff": "+ def to_dict_a(customer):\n+     return dict(id=customer.id, name=customer.name)\n+ def to_dict_b(customer):\n+     return dict(id=customer.id, name=customer.name)",
+    "expected_rule_ids": [
+      "duplicated-serialization-logic"
+    ]
+  },
+  {
+    "id": "duplicated-serialization-logic-invoices",
+    "category": "duplication",
+    "diff": "+ def to_dict_a(account):\n+     return dict(id=account.id, name=account.name)\n+ def to_dict_b(account):\n+     return dict(id=account.id, name=account.name)",
+    "expected_rule_ids": [
+      "duplicated-serialization-logic"
+    ]
+  },
+  {
+    "id": "duplicated-serialization-logic-shipments",
+    "category": "duplication",
+    "diff": "+ def to_dict_a(warehouse):\n+     return dict(id=warehouse.id, name=warehouse.name)\n+ def to_dict_b(warehouse):\n+     return dict(id=warehouse.id, name=warehouse.name)",
+    "expected_rule_ids": [
+      "duplicated-serialization-logic"
+    ]
+  },
+  {
+    "id": "duplicated-serialization-logic-payments",
+    "category": "duplication",
+    "diff": "+ def to_dict_a(merchant):\n+     return dict(id=merchant.id, name=merchant.name)\n+ def to_dict_b(merchant):\n+     return dict(id=merchant.id, name=merchant.name)",
+    "expected_rule_ids": [
+      "duplicated-serialization-logic"
+    ]
+  },
+  {
+    "id": "duplicated-serialization-logic-inventory",
+    "category": "duplication",
+    "diff": "+ def to_dict_a(supplier):\n+     return dict(id=supplier.id, name=supplier.name)\n+ def to_dict_b(supplier):\n+     return dict(id=supplier.id, name=supplier.name)",
+    "expected_rule_ids": [
+      "duplicated-serialization-logic"
+    ]
+  },
+  {
+    "id": "copy-pasted-class-orders",
+    "category": "duplication",
+    "diff": "+ class CustomerReaderA:\n+     def read(self): return db.get(self.id)\n+ class CustomerReaderB:\n+     def read(self): return db.get(self.id)",
+    "expected_rule_ids": [
+      "copy-pasted-class"
+    ]
+  },
+  {
+    "id": "copy-pasted-class-invoices",
+    "category": "duplication",
+    "diff": "+ class AccountReaderA:\n+     def read(self): return db.get(self.id)\n+ class AccountReaderB:\n+     def read(self): return db.get(self.id)",
+    "expected_rule_ids": [
+      "copy-pasted-class"
+    ]
+  },
+  {
+    "id": "copy-pasted-class-shipments",
+    "category": "duplication",
+    "diff": "+ class WarehouseReaderA:\n+     def read(self): return db.get(self.id)\n+ class WarehouseReaderB:\n+     def read(self): return db.get(self.id)",
+    "expected_rule_ids": [
+      "copy-pasted-class"
+    ]
+  },
+  {
+    "id": "copy-pasted-class-payments",
+    "category": "duplication",
+    "diff": "+ class MerchantReaderA:\n+     def read(self): return db.get(self.id)\n+ class MerchantReaderB:\n+     def read(self): return db.get(self.id)",
+    "expected_rule_ids": [
+      "copy-pasted-class"
+    ]
+  },
+  {
+    "id": "copy-pasted-class-inventory",
+    "category": "duplication",
+    "diff": "+ class SupplierReaderA:\n+     def read(self): return db.get(self.id)\n+ class SupplierReaderB:\n+     def read(self): return db.get(self.id)",
+    "expected_rule_ids": [
+      "copy-pasted-class"
+    ]
+  },
+  {
+    "id": "extract-method-candidate-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(customer_id):\n+     record = db.get(customer_id)\n+     total = sum(i.amount for i in record.items)\n+     tax = total * 0.08\n+     shipping = 5.0 if total < 50 else 0.0\n+     return total + tax + shipping",
+    "expected_rule_ids": [
+      "extract-method-candidate"
+    ]
+  },
+  {
+    "id": "extract-method-candidate-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(account_id):\n+     record = db.get(account_id)\n+     total = sum(i.amount for i in record.items)\n+     tax = total * 0.08\n+     shipping = 5.0 if total < 50 else 0.0\n+     return total + tax + shipping",
+    "expected_rule_ids": [
+      "extract-method-candidate"
+    ]
+  },
+  {
+    "id": "extract-method-candidate-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(warehouse_id):\n+     record = db.get(warehouse_id)\n+     total = sum(i.amount for i in record.items)\n+     tax = total * 0.08\n+     shipping = 5.0 if total < 50 else 0.0\n+     return total + tax + shipping",
+    "expected_rule_ids": [
+      "extract-method-candidate"
+    ]
+  },
+  {
+    "id": "extract-method-candidate-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(merchant_id):\n+     record = db.get(merchant_id)\n+     total = sum(i.amount for i in record.items)\n+     tax = total * 0.08\n+     shipping = 5.0 if total < 50 else 0.0\n+     return total + tax + shipping",
+    "expected_rule_ids": [
+      "extract-method-candidate"
+    ]
+  },
+  {
+    "id": "extract-method-candidate-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(supplier_id):\n+     record = db.get(supplier_id)\n+     total = sum(i.amount for i in record.items)\n+     tax = total * 0.08\n+     shipping = 5.0 if total < 50 else 0.0\n+     return total + tax + shipping",
+    "expected_rule_ids": [
+      "extract-method-candidate"
+    ]
+  },
+  {
+    "id": "replace-conditional-with-polymorphism-orders",
+    "category": "refactoring",
+    "diff": "+ def price_for(customer_type):\n+     if customer_type == 'gold': return 100\n+     elif customer_type == 'silver': return 50\n+     elif customer_type == 'bronze': return 25",
+    "expected_rule_ids": [
+      "replace-conditional-with-polymorphism"
+    ]
+  },
+  {
+    "id": "replace-conditional-with-polymorphism-invoices",
+    "category": "refactoring",
+    "diff": "+ def price_for(account_type):\n+     if account_type == 'gold': return 100\n+     elif account_type == 'silver': return 50\n+     elif account_type == 'bronze': return 25",
+    "expected_rule_ids": [
+      "replace-conditional-with-polymorphism"
+    ]
+  },
+  {
+    "id": "replace-conditional-with-polymorphism-shipments",
+    "category": "refactoring",
+    "diff": "+ def price_for(warehouse_type):\n+     if warehouse_type == 'gold': return 100\n+     elif warehouse_type == 'silver': return 50\n+     elif warehouse_type == 'bronze': return 25",
+    "expected_rule_ids": [
+      "replace-conditional-with-polymorphism"
+    ]
+  },
+  {
+    "id": "replace-conditional-with-polymorphism-payments",
+    "category": "refactoring",
+    "diff": "+ def price_for(merchant_type):\n+     if merchant_type == 'gold': return 100\n+     elif merchant_type == 'silver': return 50\n+     elif merchant_type == 'bronze': return 25",
+    "expected_rule_ids": [
+      "replace-conditional-with-polymorphism"
+    ]
+  },
+  {
+    "id": "replace-conditional-with-polymorphism-inventory",
+    "category": "refactoring",
+    "diff": "+ def price_for(supplier_type):\n+     if supplier_type == 'gold': return 100\n+     elif supplier_type == 'silver': return 50\n+     elif supplier_type == 'bronze': return 25",
+    "expected_rule_ids": [
+      "replace-conditional-with-polymorphism"
+    ]
+  },
+  {
+    "id": "inline-unnecessary-variable-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(customer_id):\n+     result = db.get(customer_id)\n+     return result",
+    "expected_rule_ids": [
+      "inline-unnecessary-variable"
+    ]
+  },
+  {
+    "id": "inline-unnecessary-variable-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(account_id):\n+     result = db.get(account_id)\n+     return result",
+    "expected_rule_ids": [
+      "inline-unnecessary-variable"
+    ]
+  },
+  {
+    "id": "inline-unnecessary-variable-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(warehouse_id):\n+     result = db.get(warehouse_id)\n+     return result",
+    "expected_rule_ids": [
+      "inline-unnecessary-variable"
+    ]
+  },
+  {
+    "id": "inline-unnecessary-variable-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(merchant_id):\n+     result = db.get(merchant_id)\n+     return result",
+    "expected_rule_ids": [
+      "inline-unnecessary-variable"
+    ]
+  },
+  {
+    "id": "inline-unnecessary-variable-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(supplier_id):\n+     result = db.get(supplier_id)\n+     return result",
+    "expected_rule_ids": [
+      "inline-unnecessary-variable"
+    ]
+  },
+  {
+    "id": "simplify-boolean-expression-orders",
+    "category": "refactoring",
+    "diff": "+ def is_valid_customer(customer):\n+     if customer.active == True:\n+         return True\n+     else:\n+         return False",
+    "expected_rule_ids": [
+      "simplify-boolean-expression"
+    ]
+  },
+  {
+    "id": "simplify-boolean-expression-invoices",
+    "category": "refactoring",
+    "diff": "+ def is_valid_account(account):\n+     if account.active == True:\n+         return True\n+     else:\n+         return False",
+    "expected_rule_ids": [
+      "simplify-boolean-expression"
+    ]
+  },
+  {
+    "id": "simplify-boolean-expression-shipments",
+    "category": "refactoring",
+    "diff": "+ def is_valid_warehouse(warehouse):\n+     if warehouse.active == True:\n+         return True\n+     else:\n+         return False",
+    "expected_rule_ids": [
+      "simplify-boolean-expression"
+    ]
+  },
+  {
+    "id": "simplify-boolean-expression-payments",
+    "category": "refactoring",
+    "diff": "+ def is_valid_merchant(merchant):\n+     if merchant.active == True:\n+         return True\n+     else:\n+         return False",
+    "expected_rule_ids": [
+      "simplify-boolean-expression"
+    ]
+  },
+  {
+    "id": "simplify-boolean-expression-inventory",
+    "category": "refactoring",
+    "diff": "+ def is_valid_supplier(supplier):\n+     if supplier.active == True:\n+         return True\n+     else:\n+         return False",
+    "expected_rule_ids": [
+      "simplify-boolean-expression"
+    ]
+  },
+  {
+    "id": "replace-loop-with-comprehension-orders",
+    "category": "refactoring",
+    "diff": "+ result = []\n+ for customer in orders:\n+     if customer.active:\n+         result.append(customer.id)",
+    "expected_rule_ids": [
+      "replace-loop-with-comprehension"
+    ]
+  },
+  {
+    "id": "replace-loop-with-comprehension-invoices",
+    "category": "refactoring",
+    "diff": "+ result = []\n+ for account in invoices:\n+     if account.active:\n+         result.append(account.id)",
+    "expected_rule_ids": [
+      "replace-loop-with-comprehension"
+    ]
+  },
+  {
+    "id": "replace-loop-with-comprehension-shipments",
+    "category": "refactoring",
+    "diff": "+ result = []\n+ for warehouse in shipments:\n+     if warehouse.active:\n+         result.append(warehouse.id)",
+    "expected_rule_ids": [
+      "replace-loop-with-comprehension"
+    ]
+  },
+  {
+    "id": "replace-loop-with-comprehension-payments",
+    "category": "refactoring",
+    "diff": "+ result = []\n+ for merchant in payments:\n+     if merchant.active:\n+         result.append(merchant.id)",
+    "expected_rule_ids": [
+      "replace-loop-with-comprehension"
+    ]
+  },
+  {
+    "id": "replace-loop-with-comprehension-inventory",
+    "category": "refactoring",
+    "diff": "+ result = []\n+ for supplier in inventory:\n+     if supplier.active:\n+         result.append(supplier.id)",
+    "expected_rule_ids": [
+      "replace-loop-with-comprehension"
+    ]
+  },
+  {
+    "id": "remove-redundant-else-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(customer_id):\n+     if not customer_id:\n+         return None\n+     else:\n+         return db.get(customer_id)",
+    "expected_rule_ids": [
+      "remove-redundant-else"
+    ]
+  },
+  {
+    "id": "remove-redundant-else-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(account_id):\n+     if not account_id:\n+         return None\n+     else:\n+         return db.get(account_id)",
+    "expected_rule_ids": [
+      "remove-redundant-else"
+    ]
+  },
+  {
+    "id": "remove-redundant-else-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(warehouse_id):\n+     if not warehouse_id:\n+         return None\n+     else:\n+         return db.get(warehouse_id)",
+    "expected_rule_ids": [
+      "remove-redundant-else"
+    ]
+  },
+  {
+    "id": "remove-redundant-else-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(merchant_id):\n+     if not merchant_id:\n+         return None\n+     else:\n+         return db.get(merchant_id)",
+    "expected_rule_ids": [
+      "remove-redundant-else"
+    ]
+  },
+  {
+    "id": "remove-redundant-else-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(supplier_id):\n+     if not supplier_id:\n+         return None\n+     else:\n+         return db.get(supplier_id)",
+    "expected_rule_ids": [
+      "remove-redundant-else"
+    ]
+  },
+  {
+    "id": "consolidate-duplicate-conditional-fragments-orders",
+    "category": "refactoring",
+    "diff": "+ if customer.tier == 'gold':\n+     apply_discount(customer); notify(customer)\n+ elif customer.tier == 'platinum':\n+     apply_discount(customer); notify(customer)",
+    "expected_rule_ids": [
+      "consolidate-duplicate-conditional-fragments"
+    ]
+  },
+  {
+    "id": "consolidate-duplicate-conditional-fragments-invoices",
+    "category": "refactoring",
+    "diff": "+ if account.tier == 'gold':\n+     apply_discount(account); notify(account)\n+ elif account.tier == 'platinum':\n+     apply_discount(account); notify(account)",
+    "expected_rule_ids": [
+      "consolidate-duplicate-conditional-fragments"
+    ]
+  },
+  {
+    "id": "consolidate-duplicate-conditional-fragments-shipments",
+    "category": "refactoring",
+    "diff": "+ if warehouse.tier == 'gold':\n+     apply_discount(warehouse); notify(warehouse)\n+ elif warehouse.tier == 'platinum':\n+     apply_discount(warehouse); notify(warehouse)",
+    "expected_rule_ids": [
+      "consolidate-duplicate-conditional-fragments"
+    ]
+  },
+  {
+    "id": "consolidate-duplicate-conditional-fragments-payments",
+    "category": "refactoring",
+    "diff": "+ if merchant.tier == 'gold':\n+     apply_discount(merchant); notify(merchant)\n+ elif merchant.tier == 'platinum':\n+     apply_discount(merchant); notify(merchant)",
+    "expected_rule_ids": [
+      "consolidate-duplicate-conditional-fragments"
+    ]
+  },
+  {
+    "id": "consolidate-duplicate-conditional-fragments-inventory",
+    "category": "refactoring",
+    "diff": "+ if supplier.tier == 'gold':\n+     apply_discount(supplier); notify(supplier)\n+ elif supplier.tier == 'platinum':\n+     apply_discount(supplier); notify(supplier)",
+    "expected_rule_ids": [
+      "consolidate-duplicate-conditional-fragments"
+    ]
+  },
+  {
+    "id": "replace-magic-string-with-constant-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(customer):\n+     customer.status = 'pending_review'",
+    "expected_rule_ids": [
+      "replace-magic-string-with-constant"
+    ]
+  },
+  {
+    "id": "replace-magic-string-with-constant-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(account):\n+     account.status = 'pending_review'",
+    "expected_rule_ids": [
+      "replace-magic-string-with-constant"
+    ]
+  },
+  {
+    "id": "replace-magic-string-with-constant-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(warehouse):\n+     warehouse.status = 'pending_review'",
+    "expected_rule_ids": [
+      "replace-magic-string-with-constant"
+    ]
+  },
+  {
+    "id": "replace-magic-string-with-constant-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(merchant):\n+     merchant.status = 'pending_review'",
+    "expected_rule_ids": [
+      "replace-magic-string-with-constant"
+    ]
+  },
+  {
+    "id": "replace-magic-string-with-constant-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(supplier):\n+     supplier.status = 'pending_review'",
+    "expected_rule_ids": [
+      "replace-magic-string-with-constant"
+    ]
+  },
+  {
+    "id": "decompose-large-parameter-list-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(id, name, email, phone, address, city, state, zip_code, country):\n+     pass",
+    "expected_rule_ids": [
+      "decompose-large-parameter-list"
+    ]
+  },
+  {
+    "id": "decompose-large-parameter-list-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(id, name, email, phone, address, city, state, zip_code, country):\n+     pass",
+    "expected_rule_ids": [
+      "decompose-large-parameter-list"
+    ]
+  },
+  {
+    "id": "decompose-large-parameter-list-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(id, name, email, phone, address, city, state, zip_code, country):\n+     pass",
+    "expected_rule_ids": [
+      "decompose-large-parameter-list"
+    ]
+  },
+  {
+    "id": "decompose-large-parameter-list-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(id, name, email, phone, address, city, state, zip_code, country):\n+     pass",
+    "expected_rule_ids": [
+      "decompose-large-parameter-list"
+    ]
+  },
+  {
+    "id": "decompose-large-parameter-list-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(id, name, email, phone, address, city, state, zip_code, country):\n+     pass",
+    "expected_rule_ids": [
+      "decompose-large-parameter-list"
+    ]
+  },
+  {
+    "id": "replace-nested-function-with-helper-orders",
+    "category": "refactoring",
+    "diff": "+ def process_order(customer_id):\n+     def _inner(x):\n+         return x * 2\n+     return _inner(customer_id)",
+    "expected_rule_ids": [
+      "replace-nested-function-with-helper"
+    ]
+  },
+  {
+    "id": "replace-nested-function-with-helper-invoices",
+    "category": "refactoring",
+    "diff": "+ def generate_invoice(account_id):\n+     def _inner(x):\n+         return x * 2\n+     return _inner(account_id)",
+    "expected_rule_ids": [
+      "replace-nested-function-with-helper"
+    ]
+  },
+  {
+    "id": "replace-nested-function-with-helper-shipments",
+    "category": "refactoring",
+    "diff": "+ def track_shipment(warehouse_id):\n+     def _inner(x):\n+         return x * 2\n+     return _inner(warehouse_id)",
+    "expected_rule_ids": [
+      "replace-nested-function-with-helper"
+    ]
+  },
+  {
+    "id": "replace-nested-function-with-helper-payments",
+    "category": "refactoring",
+    "diff": "+ def charge_card(merchant_id):\n+     def _inner(x):\n+         return x * 2\n+     return _inner(merchant_id)",
+    "expected_rule_ids": [
+      "replace-nested-function-with-helper"
+    ]
+  },
+  {
+    "id": "replace-nested-function-with-helper-inventory",
+    "category": "refactoring",
+    "diff": "+ def restock_item(supplier_id):\n+     def _inner(x):\n+         return x * 2\n+     return _inner(supplier_id)",
+    "expected_rule_ids": [
+      "replace-nested-function-with-helper"
+    ]
   }
 ]
