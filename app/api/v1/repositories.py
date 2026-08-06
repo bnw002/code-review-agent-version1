@@ -94,9 +94,20 @@ async def list_branches(
     current_user: User = Depends(deps.get_current_user),
 ) -> BranchListResponse:
     repository = await _get_or_404(repositories, repository_id)
-    branches = await github.list_branches(
-        repository.installation_id, repository.owner, repository.name
-    )
+    try:
+        branches = await github.list_branches(
+            repository.installation_id, repository.owner, repository.name
+        )
+    except Exception:
+        # Unlike POST /repositories (a one-time registration action where
+        # a broken GitHub App installation is itself the thing being
+        # reported, as a 422), this is a browse/list route — the
+        # repository is already registered, so a GitHub-side failure
+        # (invalid/expired App credentials, rate limit, network) degrades
+        # to "no branches to show" rather than a 500, the same
+        # fail-open-to-empty pattern this codebase already uses for
+        # config-fetch and per-engine review failures.
+        return BranchListResponse(items=[])
     return BranchListResponse(items=branches)
 
 
@@ -109,9 +120,14 @@ async def list_pull_requests(
     current_user: User = Depends(deps.get_current_user),
 ) -> PullRequestListResponse:
     repository = await _get_or_404(repositories, repository_id)
-    prs = await github.list_pull_requests(
-        repository.installation_id, repository.owner, repository.name, state=state
-    )
+    try:
+        prs = await github.list_pull_requests(
+            repository.installation_id, repository.owner, repository.name, state=state
+        )
+    except Exception:
+        # See list_branches above for why this degrades to empty rather
+        # than a 500.
+        return PullRequestListResponse(items=[])
     return PullRequestListResponse(
         items=[
             PullRequestItem(

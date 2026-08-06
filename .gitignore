@@ -39,6 +39,9 @@ docker-compose.override.yml
 secrets/*
 !secrets/README.md
 
+# --- Manual-testing dev auth (scripts/dev_login.py) ---
+scripts/dev_auth/*
+
 # --- IDE ---
 .vscode/
 .idea/

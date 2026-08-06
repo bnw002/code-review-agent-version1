@@ -44,6 +44,11 @@ services:
       CRA_DATABASE__DSN: postgresql+asyncpg://cra:cra@postgres:5432/cra
       CRA_DATABASE__APP_DSN: postgresql+asyncpg://cra_app:cra_app@postgres:5432/cra
       CRA_REDIS__DSN: redis://redis:6379/0
+      # Manual-testing-only stand-in for a real OIDC IdP (`scripts/
+      # dev_login.py` mints tokens against the same keypair `dev-jwks`
+      # serves) — there is no real identity provider in this
+      # environment for `.env`'s own CRA_SECURITY__JWKS_URL to point at.
+      CRA_SECURITY__JWKS_URL: http://dev-jwks:8899/jwks.json
     ports:
       - "8000:8000"
     depends_on:
@@ -51,8 +56,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      dev-jwks:
+        condition: service_started
     volumes:
       - ./app:/app/app
+
+  dev-jwks:
+    # Manual-testing-only stand-in for a real OIDC provider's JWKS
+    # endpoint (SPEC §19.9) — serves the static `jwks.json`
+    # `scripts/dev_login.py` generates, nothing more. Never part of the
+    # production topology (docker-compose.prod.yml has no equivalent
+    # service; production points CRA_SECURITY__JWKS_URL at a real IdP).
+    image: python:3.12-slim@sha256:646fb0bca3dd3ea1bcc6feb72c17ed16eed6e10cffc732fcc1478bd3e7f02d7b
+    working_dir: /dev_auth
+    command: ["python", "-m", "http.server", "8899"]
+    volumes:
+      - ./scripts/dev_auth:/dev_auth:ro
+    ports:
+      - "8899:8899"
 
   worker:
     build:

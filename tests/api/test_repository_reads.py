@@ -57,6 +57,38 @@ class _FakeGitHubIntegration(GitHubIntegrationPort):
         return [{"number": 482, "title": "Fix retry backoff", "author": "jdoe"}]
 
 
+class _FakeFailingGitHubIntegration(GitHubIntegrationPort):
+    """Mirrors the real, previously-uncaught failure mode: a malformed
+    GitHub App private key makes `jwt.encode` raise inside
+    `get_installation_token`, which every other GitHub-integration
+    method calls first — found by actually clicking through the
+    dashboard against a real (dummy-credentialed) backend, not written
+    from a hunch."""
+
+    async def get_pull_request_diff(
+        self, installation_id: str, owner: str, repo: str, pr_number: int
+    ) -> str:
+        raise NotImplementedError
+
+    async def post_review_comment(
+        self, installation_id: str, owner: str, repo: str, pr_number: int, body: str
+    ) -> None:
+        raise NotImplementedError
+
+    async def get_installation_token(self, installation_id: str) -> str:
+        raise ValueError("Could not parse the provided public key")
+
+    async def list_branches(
+        self, installation_id: str, owner: str, repo: str
+    ) -> list[str]:
+        raise ValueError("Could not parse the provided public key")
+
+    async def list_pull_requests(
+        self, installation_id: str, owner: str, repo: str, *, state: str = "open"
+    ) -> list[dict[str, str | int]]:
+        raise ValueError("Could not parse the provided public key")
+
+
 def _user() -> User:
     return User(
         id=uuid4(),
@@ -136,6 +168,46 @@ def test_list_pull_requests_returns_items_from_github_integration() -> None:
     assert response.json() == {
         "items": [{"number": 482, "title": "Fix retry backoff", "author": "jdoe"}]
     }
+
+
+def test_list_branches_degrades_to_empty_when_github_integration_fails() -> None:
+    repository = _repository()
+    app = FastAPI()
+    app.add_exception_handler(CRAError, cra_error_handler)  # type: ignore[arg-type]
+    app.include_router(repositories_module.router, prefix="/api/v1")
+    app.dependency_overrides[deps.get_current_user] = lambda: _user()
+    app.dependency_overrides[deps.get_repository_repository] = (
+        lambda: _FakeRepositoryRepository([repository])
+    )
+    app.dependency_overrides[deps.get_github_integration] = (
+        lambda: _FakeFailingGitHubIntegration()
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/repositories/{repository.id}/branches")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
+
+
+def test_list_pull_requests_degrades_to_empty_when_github_integration_fails() -> None:
+    repository = _repository()
+    app = FastAPI()
+    app.add_exception_handler(CRAError, cra_error_handler)  # type: ignore[arg-type]
+    app.include_router(repositories_module.router, prefix="/api/v1")
+    app.dependency_overrides[deps.get_current_user] = lambda: _user()
+    app.dependency_overrides[deps.get_repository_repository] = (
+        lambda: _FakeRepositoryRepository([repository])
+    )
+    app.dependency_overrides[deps.get_github_integration] = (
+        lambda: _FakeFailingGitHubIntegration()
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/repositories/{repository.id}/pull-requests")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
 
 
 def test_get_repository_stats_against_real_database_returns_zero_state() -> None:
