@@ -60,6 +60,8 @@ export interface ReviewSummary {
   status: string;
   target: string;
   findings_count: number;
+  repository: string;
+  started_at: string;
 }
 
 export interface ReviewList {

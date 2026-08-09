@@ -14,7 +14,7 @@ const REPOSITORY_ID = "7c1e1111-1111-1111-1111-111111111111";
 const REVIEW_ID = "a9f02222-2222-2222-2222-222222222222";
 const FINDING_ID = "6b2c3333-3333-3333-3333-333333333333";
 
-test("register -> trigger -> watch -> accept/reject", async ({ page }) => {
+test("register -> trigger -> watch -> auto-navigate to report", async ({ page }) => {
   await page.route("**/api/v1/repositories*", async (route) => {
     await route.fulfill({
       json: {
@@ -52,6 +52,15 @@ test("register -> trigger -> watch -> accept/reject", async ({ page }) => {
       },
     }),
   );
+  // Dashboard's "Recent Reviews" list (CRA-P6b-02) fires as soon as a
+  // repository is selected — distinct query-string request from the
+  // exact-path POST trigger route above, so it needs its own mock, or
+  // the request would hit real network and Dashboard would (correctly)
+  // show its "Could not load recent reviews" error instead of this test
+  // ever reaching the trigger step below.
+  await page.route("**/api/v1/reviews?*", (route) =>
+    route.fulfill({ json: { items: [], page: 1, page_size: 10, total: 0 } }),
+  );
   await page.route(`**/api/v1/reviews/${REVIEW_ID}`, (route) =>
     route.fulfill({
       json: {
@@ -85,15 +94,13 @@ test("register -> trigger -> watch -> accept/reject", async ({ page }) => {
       },
     }),
   );
-  await page.route(`**/api/v1/findings/${FINDING_ID}/feedback`, (route) =>
+  // Reached once ReviewProgress auto-navigates here on completion
+  // (Iteration 4) — previously unmocked because this flow used to stop
+  // at the interactive FindingsBrowser view instead.
+  await page.route(`**/api/v1/reviews/${REVIEW_ID}/report`, (route) =>
     route.fulfill({
-      status: 201,
-      json: {
-        feedback_id: "d41a4444-4444-4444-4444-444444444444",
-        finding_id: FINDING_ID,
-        action: "accept",
-        recorded_at: "2026-01-01T00:06:00Z",
-      },
+      body: "# Review Report\n\n1 finding(s) across 1 file.",
+      contentType: "text/markdown",
     }),
   );
 
@@ -113,13 +120,18 @@ test("register -> trigger -> watch -> accept/reject", async ({ page }) => {
   await page.getByLabel("Select a repository").selectOption({ label: "acme/widgets" });
   await page.getByRole("button", { name: /#101/ }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/repos/${REPOSITORY_ID}/reviews/${REVIEW_ID}$`));
-  await expect(page.getByText("completed", { exact: true })).toBeVisible({
-    timeout: 10_000,
-  });
-
-  const acceptButton = page.getByRole("button", { name: "Accept" });
-  await expect(acceptButton).toBeEnabled();
-  await acceptButton.click();
-  await expect(acceptButton).toBeDisabled();
+  // Iteration 4: ReviewProgress now auto-navigates to the report once
+  // the review reaches any terminal status, instead of staying on the
+  // interactive Progress+FindingsBrowser view — this flow's endpoint is
+  // therefore the report page, not an Accept/Reject interaction here
+  // anymore. That interaction moves to `ReviewResults.tsx` (Iteration 5),
+  // which is expected to gain its own e2e coverage once it supersedes
+  // this route for the interactive view (see the UI Development Process
+  // Report, Iteration 4's completion notes).
+  await expect(page).toHaveURL(
+    new RegExp(`/repos/${REPOSITORY_ID}/reviews/${REVIEW_ID}/report$`),
+    { timeout: 10_000 },
+  );
+  await expect(page.getByText("Review Report")).toBeVisible();
+  await expect(page.getByText(/Hardcoded API key/)).toBeVisible();
 });

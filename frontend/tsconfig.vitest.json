@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/vitest.setup.ts"],
+  "exclude": []
+}

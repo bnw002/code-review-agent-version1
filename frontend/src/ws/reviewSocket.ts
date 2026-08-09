@@ -3,7 +3,19 @@ import { getAuthToken } from "../api/client";
 export type ReviewSocketEvent =
   | { event: "progress"; stage: string; completed: number; total: number }
   | { event: "engine_failed"; engine_id: string }
-  | { event: "completed"; findings_count: number };
+  | { event: "completed"; status: string; findings_count: number };
+
+/** Every status `ReviewOrchestrator.run_review` can leave a review in
+ * that won't change again (`app/core/entities/review.py::ReviewStatus`
+ * minus `queued`/`running`) — shared by the poll fallback below (to
+ * decide when to stop treating updates as "still in progress") and by
+ * `ReviewProgress.tsx` (to decide when to stop watching this review). */
+export const TERMINAL_REVIEW_STATUSES = new Set([
+  "completed",
+  "failed",
+  "partial_timeout",
+  "partial_budget_exceeded",
+]);
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -24,7 +36,19 @@ export function subscribeToReview(
   const ws = new WebSocket(
     `${protocol}//${window.location.host}/ws/reviews/${reviewId}?token=${encodeURIComponent(token)}`,
   );
-  let pollHandle: ReturnType<typeof window.setInterval> | undefined;
+  // Deliberately the concrete DOM type (`number`), not `ReturnType<typeof
+  // window.setInterval>`: that derivation is fragile whenever @types/node
+  // is visible anywhere in the same compilation (as it now is, via
+  // reviewSocket.test.ts importing this module into the vitest project) —
+  // `window`'s type is `Window & typeof globalThis`, so Node's competing
+  // `setInterval` overload merges in; `ReturnType<>` on an overloaded
+  // signature resolves to the *last* overload (Node's `Timeout`) while
+  // the actual call below resolves via normal overload matching (DOM's
+  // `number`) — two different answers for what should be one type. This
+  // is the same class of bug Iteration 2 already hit once for this exact
+  // line; pinning the annotation to the real DOM type removes the
+  // fragility instead of chasing which tsconfig leaks Node globals next.
+  let pollHandle: number | undefined;
   let stopped = false;
 
   ws.onmessage = (event: MessageEvent<string>) => {
@@ -51,8 +75,8 @@ export function subscribeToReview(
       findings_count: number;
     };
     onUpdate(
-      data.status === "completed" || data.status === "failed"
-        ? { event: "completed", findings_count: data.findings_count }
+      TERMINAL_REVIEW_STATUSES.has(data.status)
+        ? { event: "completed", status: data.status, findings_count: data.findings_count }
         : {
             event: "progress",
             stage: data.progress.stage,

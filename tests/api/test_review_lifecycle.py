@@ -8,10 +8,12 @@ from fastapi.testclient import TestClient
 from app.api import deps
 from app.api.v1 import reviews as reviews_module
 from app.core.entities.finding import Finding, FindingCategory, FindingSeverity
+from app.core.entities.repository import Repository
 from app.core.entities.review import Review, ReviewStatus, ReviewTargetType
 from app.core.entities.review_task import ReviewTask, TaskStatus
 from app.core.entities.user import User
-from app.core.exceptions import CRAError
+from app.core.entities.user_repository_role import Role
+from app.core.exceptions import CRAError, NotFoundError
 from app.main import cra_error_handler
 
 
@@ -122,13 +124,102 @@ class _FakeTaskQueue:
         self.enqueued.append((job_name, queue_name, kwargs))
 
 
-def _user() -> User:
+class _FakeRepositoryRepository:
+    def __init__(self, repositories: list[Repository] | None = None) -> None:
+        self._repositories = {r.id: r for r in (repositories or [])}
+
+    async def create(self, repository: Repository) -> Repository:
+        raise NotImplementedError
+
+    async def get(self, repository_id: UUID) -> Repository | None:
+        return self._repositories.get(repository_id)
+
+    async def get_by_owner_and_name(
+        self, owner: str, name: str
+    ) -> Repository | None:
+        raise NotImplementedError
+
+    async def list_all(self, *, search: str | None = None) -> list[Repository]:
+        raise NotImplementedError
+
+
+class _FakeGitHubIntegration:
+    def __init__(self, diff: str = "") -> None:
+        self.diff = diff
+        self.requested: list[tuple[str, str, str, int]] = []
+
+    async def get_pull_request_diff(
+        self, installation_id: str, owner: str, repo: str, pr_number: int
+    ) -> str:
+        self.requested.append((installation_id, owner, repo, pr_number))
+        return self.diff
+
+    async def post_review_comment(
+        self, installation_id: str, owner: str, repo: str, pr_number: int, body: str
+    ) -> None:
+        raise NotImplementedError
+
+    async def get_installation_token(self, installation_id: str) -> str:
+        raise NotImplementedError
+
+    async def list_branches(
+        self, installation_id: str, owner: str, repo: str
+    ) -> list[str]:
+        raise NotImplementedError
+
+    async def list_pull_requests(
+        self, installation_id: str, owner: str, repo: str, *, state: str = "open"
+    ) -> list[dict[str, str | int]]:
+        raise NotImplementedError
+
+
+class _FakeUserRepository:
+    def __init__(self, *, has_role: bool = False) -> None:
+        self._has_role = has_role
+
+    async def user_has_role(
+        self, user_id: UUID, repository_id: UUID, role: Role
+    ) -> bool:
+        return self._has_role
+
+    async def user_is_platform_admin(self, user_id: UUID) -> bool:
+        raise NotImplementedError
+
+    async def get_or_create_by_sso_subject(
+        self, *, sso_subject: str, email: str, display_name: str
+    ) -> User:
+        raise NotImplementedError
+
+
+class _FakeAuditLog:
+    def __init__(self) -> None:
+        self.recorded: list[dict[str, Any]] = []
+
+    async def record(
+        self,
+        *,
+        actor_id: UUID,
+        event_type: str,
+        repository_id: UUID | None,
+        payload: dict[str, Any],
+    ) -> None:
+        self.recorded.append(
+            {
+                "actor_id": actor_id,
+                "event_type": event_type,
+                "repository_id": repository_id,
+                "payload": payload,
+            }
+        )
+
+
+def _user(*, is_platform_admin: bool = True) -> User:
     return User(
         id=uuid4(),
         email="dev@example.com",
         display_name="Dev",
         created_at=datetime.now(UTC),
-        is_platform_admin=True,
+        is_platform_admin=is_platform_admin,
     )
 
 
@@ -171,12 +262,18 @@ def _build_app(
     finding_repo: _FakeFindingRepository,
     review_task_repo: _FakeReviewTaskRepository,
     task_queue: _FakeTaskQueue,
+    current_user: User | None = None,
+    repository_repo: _FakeRepositoryRepository | None = None,
+    github: _FakeGitHubIntegration | None = None,
+    user_repo: _FakeUserRepository | None = None,
+    audit_log: _FakeAuditLog | None = None,
 ) -> FastAPI:
     app = FastAPI()
     app.add_exception_handler(CRAError, cra_error_handler)  # type: ignore[arg-type]
     app.include_router(reviews_module.router, prefix="/api/v1")
 
-    app.dependency_overrides[deps.get_current_user] = lambda: _user()
+    resolved_user = current_user or _user()
+    app.dependency_overrides[deps.get_current_user] = lambda: resolved_user
     app.dependency_overrides[deps.get_review_repository] = lambda: review_repo
     app.dependency_overrides[deps.get_review_repository_scoped] = lambda: review_repo
     app.dependency_overrides[deps.get_finding_repository] = lambda: finding_repo
@@ -186,6 +283,30 @@ def _build_app(
     )
     app.dependency_overrides[deps.get_llm_call_log_scoped] = lambda: _FakeLLMCallLog()
     app.dependency_overrides[deps.get_task_queue] = lambda: task_queue
+    app.dependency_overrides[deps.get_repository_repository] = (
+        lambda: repository_repo or _FakeRepositoryRepository()
+    )
+    app.dependency_overrides[deps.get_github_integration] = (
+        lambda: github or _FakeGitHubIntegration()
+    )
+    app.dependency_overrides[deps.get_user_repository] = (
+        lambda: user_repo or _FakeUserRepository()
+    )
+    app.dependency_overrides[deps.get_audit_log] = lambda: audit_log or _FakeAuditLog()
+
+    # `resolve_repository_id_for_review` normally does an admin-session DB
+    # lookup keyed on review_id — unavailable here, so it's overridden to
+    # the fake review repo's own record of each review's repository_id,
+    # the same information the real query would return.
+    async def _resolve_repository_id(review_id: UUID) -> UUID:
+        review = await review_repo.get(review_id)
+        if review is None:
+            raise NotFoundError(f"review {review_id} not found")
+        return review.repository_id
+
+    app.dependency_overrides[deps.resolve_repository_id_for_review] = (
+        _resolve_repository_id
+    )
     return app
 
 
@@ -395,3 +516,235 @@ def test_get_review_report_409_when_review_not_finished() -> None:
     response = client.get(f"/api/v1/reviews/{review.id}/report")
 
     assert response.status_code == 409
+
+
+def test_list_reviews_includes_repository_and_started_at() -> None:
+    repository_id = uuid4()
+    repository = Repository(
+        id=repository_id,
+        owner="acme",
+        name="widgets",
+        default_branch="main",
+        installation_id="inst-1",
+        created_at=datetime.now(UTC),
+    )
+    review = _review(repository_id=repository_id, status=ReviewStatus.COMPLETED)
+    app = _build_app(
+        review_repo=_FakeReviewRepository([review]),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        repository_repo=_FakeRepositoryRepository([repository]),
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/reviews?repository_id={repository_id}")
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["repository"] == "acme/widgets"
+    assert datetime.fromisoformat(item["started_at"].replace("Z", "+00:00")) == (
+        review.started_at
+    )
+
+
+def test_list_reviews_empty_page_does_not_require_a_repository_lookup() -> None:
+    # An unknown/empty repository_id still returns an empty page rather
+    # than a new 404 — this iteration doesn't change that pre-existing
+    # behavior, since there's no item to attach a repository name to.
+    app = _build_app(
+        review_repo=_FakeReviewRepository(),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        repository_repo=_FakeRepositoryRepository(),
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/reviews?repository_id={uuid4()}")
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+
+
+def test_rerun_review_creates_new_review_and_enqueues_job() -> None:
+    repository_id = uuid4()
+    original = _review(repository_id=repository_id, status=ReviewStatus.COMPLETED)
+    review_repo = _FakeReviewRepository([original])
+    task_queue = _FakeTaskQueue()
+    app = _build_app(
+        review_repo=review_repo,
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=task_queue,
+        user_repo=_FakeUserRepository(has_role=True),
+    )
+    client = TestClient(app)
+
+    response = client.post(f"/api/v1/reviews/{original.id}/rerun")
+
+    assert response.status_code == 202
+    body = response.json()
+    assert body["review_id"] != str(original.id)
+    assert body["status"] == "queued"
+    assert len(review_repo.created) == 1
+    rerun_id = review_repo.created[0].id
+    assert review_repo.created[0].pull_request_number == original.pull_request_number
+    assert review_repo.created[0].repository_id == repository_id
+    assert task_queue.enqueued == [
+        (
+            "run_pr_review",
+            "reviews.pr",
+            {"review_id": str(rerun_id), "repository_id": str(repository_id)},
+        )
+    ]
+    # The original row is untouched — rerun creates a new historical
+    # record rather than mutating it (ADR-0001 item 5).
+    assert review_repo._reviews[original.id] is original
+
+
+def test_rerun_review_403_when_user_lacks_reviewer_role() -> None:
+    original = _review(status=ReviewStatus.COMPLETED)
+    review_repo = _FakeReviewRepository([original])
+    audit_log = _FakeAuditLog()
+    app = _build_app(
+        review_repo=review_repo,
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        current_user=_user(is_platform_admin=False),
+        user_repo=_FakeUserRepository(has_role=False),
+        audit_log=audit_log,
+    )
+    client = TestClient(app)
+
+    response = client.post(f"/api/v1/reviews/{original.id}/rerun")
+
+    assert response.status_code == 403
+    assert review_repo.created == []
+    assert len(audit_log.recorded) == 1
+    assert audit_log.recorded[0]["event_type"] == "rbac_denied"
+
+
+def test_rerun_review_404_for_unknown_review() -> None:
+    app = _build_app(
+        review_repo=_FakeReviewRepository(),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        user_repo=_FakeUserRepository(has_role=True),
+    )
+    client = TestClient(app)
+
+    response = client.post(f"/api/v1/reviews/{uuid4()}/rerun")
+
+    assert response.status_code == 404
+
+
+_SAMPLE_DIFF = """diff --git a/app/foo.py b/app/foo.py
+index 111..222 100644
+--- a/app/foo.py
++++ b/app/foo.py
+@@ -1,3 +1,3 @@
+ def foo():
+-    return 1
++    return 2
+diff --git a/app/bar.py b/app/bar.py
+index 333..444 100644
+--- a/app/bar.py
++++ b/app/bar.py
+@@ -1,2 +1,2 @@
+-def bar(): pass
++def bar(): return None
+"""
+
+
+def test_get_review_diff_returns_unified_diff_for_file() -> None:
+    repository_id = uuid4()
+    repository = Repository(
+        id=repository_id,
+        owner="acme",
+        name="widgets",
+        default_branch="main",
+        installation_id="inst-1",
+        created_at=datetime.now(UTC),
+    )
+    review = _review(repository_id=repository_id, status=ReviewStatus.COMPLETED)
+    github = _FakeGitHubIntegration(diff=_SAMPLE_DIFF)
+    app = _build_app(
+        review_repo=_FakeReviewRepository([review]),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        repository_repo=_FakeRepositoryRepository([repository]),
+        github=github,
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/reviews/{review.id}/files/app/foo.py/diff")
+
+    assert response.status_code == 200
+    assert "--- a/app/foo.py" in response.text
+    assert "+++ b/app/foo.py" in response.text
+    assert "app/bar.py" not in response.text
+    assert github.requested == [
+        ("inst-1", "acme", "widgets", review.pull_request_number)
+    ]
+
+
+def test_get_review_diff_404_when_file_not_in_diff() -> None:
+    repository_id = uuid4()
+    repository = Repository(
+        id=repository_id,
+        owner="acme",
+        name="widgets",
+        default_branch="main",
+        installation_id="inst-1",
+        created_at=datetime.now(UTC),
+    )
+    review = _review(repository_id=repository_id, status=ReviewStatus.COMPLETED)
+    app = _build_app(
+        review_repo=_FakeReviewRepository([review]),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+        repository_repo=_FakeRepositoryRepository([repository]),
+        github=_FakeGitHubIntegration(diff=_SAMPLE_DIFF),
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/reviews/{review.id}/files/does/not/exist.py/diff")
+
+    assert response.status_code == 404
+
+
+def test_get_review_diff_400_for_non_pr_review() -> None:
+    review = Review(
+        id=uuid4(),
+        repository_id=uuid4(),
+        requested_by=uuid4(),
+        target_type=ReviewTargetType.REPOSITORY,
+        status=ReviewStatus.COMPLETED,
+        started_at=datetime.now(UTC),
+        pull_request_number=None,
+    )
+    app = _build_app(
+        review_repo=_FakeReviewRepository([review]),
+        finding_repo=_FakeFindingRepository(),
+        review_task_repo=_FakeReviewTaskRepository(),
+        task_queue=_FakeTaskQueue(),
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/reviews/{review.id}/files/app/foo.py/diff")
+
+    assert response.status_code == 400
+
+
+def test_extract_file_diff_slices_the_matching_section_only() -> None:
+    assert reviews_module._extract_file_diff(_SAMPLE_DIFF, "app/bar.py") is not None
+    section = reviews_module._extract_file_diff(_SAMPLE_DIFF, "app/bar.py")
+    assert section is not None
+    assert "def bar()" in section
+    assert "app/foo.py" not in section
+    assert reviews_module._extract_file_diff(_SAMPLE_DIFF, "no/such/file.py") is None

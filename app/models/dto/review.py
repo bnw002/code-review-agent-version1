@@ -48,9 +48,13 @@ class ReviewSummary(BaseModel):
     status: str
     target: str
     findings_count: int
+    repository: str
+    started_at: datetime
 
     @classmethod
-    def from_entity(cls, review: Review, *, findings_count: int) -> "ReviewSummary":
+    def from_entity(
+        cls, review: Review, *, findings_count: int, repository: str
+    ) -> "ReviewSummary":
         target = (
             f"PR#{review.pull_request_number}"
             if review.pull_request_number is not None
@@ -61,6 +65,8 @@ class ReviewSummary(BaseModel):
             status=review.status.value,
             target=target,
             findings_count=findings_count,
+            repository=repository,
+            started_at=review.started_at,
         )
 
 

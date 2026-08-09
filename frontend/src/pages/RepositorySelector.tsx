@@ -4,9 +4,17 @@ import type { PullRequest, Repository } from "../api/schema";
 
 interface Props {
   onSelectPullRequest?: (repositoryId: string, prNumber: number) => void;
+  /** Fired whenever the selected repository changes (including back to
+   * "" when cleared) — lets a parent screen (e.g. Dashboard's "Recent
+   * Reviews" list) react to the selection without duplicating this
+   * component's own repo/branch/PR-loading logic. */
+  onRepositoryChange?: (repositoryId: string) => void;
 }
 
-export function RepositorySelector({ onSelectPullRequest }: Props) {
+export function RepositorySelector({
+  onSelectPullRequest,
+  onRepositoryChange,
+}: Props) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [selectedRepo, setSelectedRepo] = useState<string>("");
   const [branches, setBranches] = useState<string[]>([]);
@@ -18,6 +26,7 @@ export function RepositorySelector({ onSelectPullRequest }: Props) {
   }, []);
 
   useEffect(() => {
+    onRepositoryChange?.(selectedRepo);
     if (!selectedRepo) {
       setBranches([]);
       setSelectedBranch("");

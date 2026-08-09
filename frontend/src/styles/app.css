@@ -1,0 +1,257 @@
+/* Shared base stylesheet (UI development plan §2.1: no CSS framework, one
+   stylesheet, "clean, professional, responsive"). Element-type selectors
+   are used deliberately alongside the badge utility classes below, so the
+   existing unstyled screens (RepositorySelector, ReviewProgress, etc.)
+   pick up a consistent look without needing className changes of their
+   own — those only get touched when a later iteration otherwise modifies
+   that file. */
+
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1a1d21;
+  --color-muted: #5b6470;
+  --color-border: #d8dce1;
+  --color-surface: #f6f7f9;
+  --color-primary: #2954e6;
+  --color-primary-contrast: #ffffff;
+  --color-danger: #b3261e;
+  --color-danger-surface: #fbeceb;
+
+  /* Severity scale — deliberately distinct hues, not a single-channel
+     gradient, so meaning doesn't collapse for color-blind users; every
+     badge also carries a text label (SeverityBadge/StatusBadge), so
+     color is a supplementary signal, never the only one (WCAG 1.4.1,
+     STD "UI Accessibility Testing"). */
+  --sev-critical-bg: #f8d7d5;
+  --sev-critical-fg: #7a1f18;
+  --sev-high-bg: #fbe4d0;
+  --sev-high-fg: #8a4a10;
+  --sev-medium-bg: #fdf1c8;
+  --sev-medium-fg: #7a5e05;
+  --sev-low-bg: #e2eefb;
+  --sev-low-fg: #1f4f7a;
+  --sev-info-bg: #e7e9ec;
+  --sev-info-fg: #40474f;
+
+  --status-queued-bg: #e7e9ec;
+  --status-queued-fg: #40474f;
+  --status-running-bg: #e2eefb;
+  --status-running-fg: #1f4f7a;
+  --status-completed-bg: #dcf1e3;
+  --status-completed-fg: #1e6b39;
+  --status-failed-bg: #f8d7d5;
+  --status-failed-fg: #7a1f18;
+  --status-partial-bg: #fdf1c8;
+  --status-partial-fg: #7a5e05;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family:
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-lg);
+}
+
+nav a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+section {
+  padding: 0 var(--space-lg) var(--space-lg);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-sm) 0;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+th {
+  color: var(--color-muted);
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+select,
+input[type="text"],
+input[type="search"] {
+  font: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+[role="alert"] {
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+/* Badge primitives (SeverityBadge, StatusBadge) */
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px var(--space-sm);
+  font-size: 0.8em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-severity-critical {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical-fg);
+}
+
+.badge-severity-high {
+  background: var(--sev-high-bg);
+  color: var(--sev-high-fg);
+}
+
+.badge-severity-medium {
+  background: var(--sev-medium-bg);
+  color: var(--sev-medium-fg);
+}
+
+.badge-severity-low {
+  background: var(--sev-low-bg);
+  color: var(--sev-low-fg);
+}
+
+.badge-severity-info {
+  background: var(--sev-info-bg);
+  color: var(--sev-info-fg);
+}
+
+.badge-status-queued {
+  background: var(--status-queued-bg);
+  color: var(--status-queued-fg);
+}
+
+.badge-status-running {
+  background: var(--status-running-bg);
+  color: var(--status-running-fg);
+}
+
+.badge-status-completed {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+
+.badge-status-failed {
+  background: var(--status-failed-bg);
+  color: var(--status-failed-fg);
+}
+
+.badge-status-partial_timeout,
+.badge-status-partial_budget_exceeded {
+  background: var(--status-partial-bg);
+  color: var(--status-partial-fg);
+}
+
+/* Findings/history statuses reuse the same neutral/positive/negative
+   vocabulary as review statuses rather than inventing a second palette. */
+.badge-status-open {
+  background: var(--status-queued-bg);
+  color: var(--status-queued-fg);
+}
+
+.badge-status-accepted {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+
+.badge-status-rejected,
+.badge-status-muted {
+  background: var(--sev-info-bg);
+  color: var(--sev-info-fg);
+}
+
+.badge-status-edited {
+  background: var(--status-running-bg);
+  color: var(--status-running-fg);
+}
+
+/* Below-tablet stacking hook: any later screen using a multi-column
+   layout (e.g. Iteration 5's three-panel Results view) switches to a
+   single column here, per the UI development plan's Definition of Done
+   ("responsive: three panels stack below tablet width"). Consuming
+   screens opt in via `.responsive-columns`; this file doesn't assume a
+   specific column count since ReviewResults hasn't been built yet. */
+@media (max-width: 768px) {
+  .responsive-columns {
+    grid-template-columns: 1fr !important;
+  }
+}

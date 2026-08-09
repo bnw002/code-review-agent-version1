@@ -254,7 +254,9 @@ async def test_orchestrator_happy_path_persists_findings_and_completes() -> None
     assert len(finding_repo.persisted) == 2
     assert "2 finding(s)" in report_markdown
     completed_events = [p for t, p in events.events if p.get("event") == "completed"]
-    assert completed_events == [{"event": "completed", "findings_count": 2}]
+    assert completed_events == [
+        {"event": "completed", "status": "completed", "findings_count": 2}
+    ]
 
 
 async def test_orchestrator_isolates_single_engine_failure() -> None:
@@ -322,6 +324,17 @@ async def test_orchestrator_transitions_to_partial_budget_exceeded() -> None:
     # The engine that ran before the budget-exceeding one still persisted.
     assert len(finding_repo.persisted) == 1
     assert finding_repo.persisted[0].category == FindingCategory.SECURITY
+    # The published event must carry the real outcome — a WS subscriber
+    # relying on the event *name* alone ("completed") would otherwise
+    # never learn this review didn't fully succeed.
+    completed_events = [p for t, p in events.events if p.get("event") == "completed"]
+    assert completed_events == [
+        {
+            "event": "completed",
+            "status": "partial_budget_exceeded",
+            "findings_count": 1,
+        }
+    ]
 
 
 async def test_orchestrator_marks_failed_when_react_loop_has_no_final_answer() -> None:
@@ -349,3 +362,7 @@ async def test_orchestrator_marks_failed_when_react_loop_has_no_final_answer() -
     assert review_repo.status_updates[-1] == ReviewStatus.FAILED
     # Findings gathered before the ReAct loop's outcome still persist.
     assert len(finding_repo.persisted) == 1
+    completed_events = [p for t, p in events.events if p.get("event") == "completed"]
+    assert completed_events == [
+        {"event": "completed", "status": "failed", "findings_count": 1}
+    ]

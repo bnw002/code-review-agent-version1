@@ -4,31 +4,15 @@ import {
   Route,
   BrowserRouter as Router,
   Routes,
-  useNavigate,
   useParams,
 } from "react-router-dom";
-import { triggerReview } from "./api/client";
+import { Dashboard } from "./pages/Dashboard";
 import { FindingsBrowser } from "./pages/FindingsBrowser";
 import { GlobalSettings } from "./pages/GlobalSettings";
 import { RepositoryConfig } from "./pages/RepositoryConfig";
-import { RepositorySelector } from "./pages/RepositorySelector";
 import { ReportView } from "./pages/ReportView";
 import { ReviewProgress } from "./pages/ReviewProgress";
 import { Statistics } from "./pages/Statistics";
-
-function HomePage() {
-  const navigate = useNavigate();
-
-  async function handleSelectPullRequest(repositoryId: string, prNumber: number) {
-    const trigger = await triggerReview({
-      repository_id: repositoryId,
-      target: { type: "pull_request", pr_number: prNumber },
-    });
-    navigate(`/repos/${repositoryId}/reviews/${trigger.review_id}`);
-  }
-
-  return <RepositorySelector onSelectPullRequest={handleSelectPullRequest} />;
-}
 
 function ReviewPage() {
   const { repositoryId, reviewId } = useParams<{
@@ -39,7 +23,7 @@ function ReviewPage() {
 
   return (
     <div>
-      <ReviewProgress reviewId={reviewId} />
+      <ReviewProgress repositoryId={repositoryId} reviewId={reviewId} />
       <FindingsBrowser reviewId={reviewId} />
       <p>
         <Link to={`/repos/${repositoryId}/reviews/${reviewId}/report`}>
@@ -72,10 +56,10 @@ export function App() {
   return (
     <Router>
       <nav>
-        <Link to="/">Repositories</Link> | <Link to="/settings">Settings</Link>
+        <Link to="/">Dashboard</Link> | <Link to="/settings">Settings</Link>
       </nav>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<Dashboard />} />
         <Route
           path="/repos/:repositoryId/reviews/:reviewId"
           element={<ReviewPage />}

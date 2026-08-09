@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
@@ -24,6 +25,16 @@ export default defineConfig(({ mode }) => {
         "/api": apiTarget,
         "/ws": { target: wsTarget, ws: true },
       },
+    },
+    test: {
+      environment: "jsdom",
+      setupFiles: ["./src/vitest.setup.ts"],
+      css: false,
+      // Scoped to component tests only — `e2e/` is Playwright's own
+      // suite (`npm run test:e2e`) and uses a `test()` global that
+      // isn't compatible with Vitest's runner; Vitest's own default
+      // include glob is broad enough to otherwise pick it up too.
+      include: ["src/**/*.test.{ts,tsx}"],
     },
   };
 });

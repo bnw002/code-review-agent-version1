@@ -19,5 +19,16 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Vitest transpiles test files itself (esbuild, not tsc) and doesn't
+  // need them in this program to run — excluded here because including
+  // them pulls vitest's own type declarations (and, transitively, Node's
+  // ambient globals) into the same compilation as production code,
+  // which silently changed `window.setInterval`'s inferred return type
+  // in ws/reviewSocket.ts from DOM's `number` to Node's `Timeout`
+  // (`types: []` above stops *automatic* @types inclusion, but doesn't
+  // stop an ambient .d.ts reached transitively from an included file).
+  // `tsconfig.vitest.json` covers these files for editor/type-check
+  // purposes instead, in isolation from `lib.dom.d.ts`-sensitive code.
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/vitest.setup.ts"]
 }

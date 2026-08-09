@@ -130,7 +130,19 @@ class ReviewOrchestrator:
             await self._review_repository.update_status(review.id, status)
             await self._event_publisher.publish(
                 f"review.{review.id}",
-                {"event": "completed", "findings_count": len(findings)},
+                # `status` carries the real terminal outcome (completed,
+                # failed, or partial_budget_exceeded) — WITHOUT it, every
+                # WS subscriber received an event literally named
+                # "completed" regardless of how the review actually
+                # ended, which is exactly the fabricated-status class of
+                # bug this project's own conventions forbid (frontend
+                # `ReviewProgress` was unconditionally rendering
+                # "completed" off this event name alone until this fix).
+                {
+                    "event": "completed",
+                    "status": status.value,
+                    "findings_count": len(findings),
+                },
             )
 
         return review, report_markdown
