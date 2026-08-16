@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getReviewStatus } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
-import { subscribeToReview, TERMINAL_REVIEW_STATUSES } from "../ws/reviewSocket";
+import { subscribeToReview } from "../ws/reviewSocket";
 
 interface Props {
-  repositoryId: string;
   reviewId: string;
 }
 
-export function ReviewProgress({ repositoryId, reviewId }: Props) {
-  const navigate = useNavigate();
+/** Pure live-status display — no navigation of its own. It used to
+ * auto-navigate to `.../report` on completion (Iteration 4); that was
+ * superseded almost immediately by Iteration 5's `ReviewResults`, which
+ * embeds this component directly at the base review route and shows the
+ * three-panel results in place once findings exist, making a navigate
+ * to a *different*, less detailed route actively counter-productive.
+ * See the UI Development Process Report, Iteration 5, for the full
+ * reasoning. The truthful-status fix from Iteration 4 (never rendering
+ * a fabricated "completed" for a failed/partial review) is unaffected
+ * and stays. */
+export function ReviewProgress({ reviewId }: Props) {
   const [status, setStatus] = useState<string>("queued");
   const [stage, setStage] = useState<string>("");
   const [completedEngines, setCompletedEngines] = useState(0);
@@ -54,17 +61,6 @@ export function ReviewProgress({ repositoryId, reviewId }: Props) {
 
     return unsubscribe;
   }, [reviewId]);
-
-  useEffect(() => {
-    // The backend makes the report available for every terminal status,
-    // not just "completed" (`app/api/v1/reviews.py::_TERMINAL_STATUSES`)
-    // — sitting on a static "Status: failed" screen with no way forward
-    // would be worse than navigating to the report, which still shows
-    // whatever findings were gathered before a failure/partial outcome.
-    if (TERMINAL_REVIEW_STATUSES.has(status)) {
-      navigate(`/repos/${repositoryId}/reviews/${reviewId}/report`);
-    }
-  }, [status, repositoryId, reviewId, navigate]);
 
   if (error) return <p role="alert">{error}</p>;
 

@@ -50,6 +50,7 @@ from app.repositories.settings_repository import SqlAlchemySettingsRepository
 from app.repositories.user_repository import SqlAlchemyUserRepository
 from app.services.stats_service import StatsService
 from app.tools.events.redis_publisher import RedisEventPublisher
+from app.tools.github.fake_integration import FakeGitHubIntegration
 from app.tools.github.integration import GitHubIntegration
 from app.tools.github.rest_client import GithubRestClient
 from app.tools.mcp.gateway import MCPGateway
@@ -66,15 +67,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     global _arq_pool, _github_integration, _redis_client, _event_publisher
     settings = get_settings()  # fail-fast on invalid config (SPEC §14.4)
     _arq_pool = await create_pool(RedisSettings.from_dsn(settings.redis.dsn))
-    mcp = MCPGateway(
-        server_url=settings.mcp.server_url, timeout_s=settings.mcp.timeout_s
-    )
-    rest_fallback = GithubRestClient(
-        base_url=settings.github.api_base_url,
-        app_id=settings.github.app_id,
-        private_key=settings.github.private_key.get_secret_value(),
-    )
-    _github_integration = GitHubIntegration(mcp, rest_fallback)
+    if settings.github.use_fake_integration:
+        # See GithubSettings.use_fake_integration's own comment — manual
+        # local testing only, never touches MCP or real GitHub.
+        _github_integration = FakeGitHubIntegration()
+    else:
+        mcp = MCPGateway(
+            server_url=settings.mcp.server_url, timeout_s=settings.mcp.timeout_s
+        )
+        rest_fallback = GithubRestClient(
+            base_url=settings.github.api_base_url,
+            app_id=settings.github.app_id,
+            private_key=settings.github.private_key.get_secret_value(),
+        )
+        _github_integration = GitHubIntegration(mcp, rest_fallback)
     _redis_client = redis.Redis.from_url(settings.redis.dsn)
     _event_publisher = RedisEventPublisher(_redis_client)
     yield

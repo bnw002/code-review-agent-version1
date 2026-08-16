@@ -7,11 +7,11 @@ import {
   useParams,
 } from "react-router-dom";
 import { Dashboard } from "./pages/Dashboard";
-import { FindingsBrowser } from "./pages/FindingsBrowser";
 import { GlobalSettings } from "./pages/GlobalSettings";
 import { RepositoryConfig } from "./pages/RepositoryConfig";
 import { ReportView } from "./pages/ReportView";
-import { ReviewProgress } from "./pages/ReviewProgress";
+import { ReviewHistory } from "./pages/ReviewHistory";
+import { ReviewResults } from "./pages/ReviewResults";
 import { Statistics } from "./pages/Statistics";
 
 function ReviewPage() {
@@ -21,17 +21,7 @@ function ReviewPage() {
   }>();
   if (!repositoryId || !reviewId) return <Navigate to="/" replace />;
 
-  return (
-    <div>
-      <ReviewProgress repositoryId={repositoryId} reviewId={reviewId} />
-      <FindingsBrowser reviewId={reviewId} />
-      <p>
-        <Link to={`/repos/${repositoryId}/reviews/${reviewId}/report`}>
-          View full report
-        </Link>
-      </p>
-    </div>
-  );
+  return <ReviewResults repositoryId={repositoryId} reviewId={reviewId} />;
 }
 
 function ReportPage() {
@@ -56,10 +46,12 @@ export function App() {
   return (
     <Router>
       <nav>
-        <Link to="/">Dashboard</Link> | <Link to="/settings">Settings</Link>
+        <Link to="/">Dashboard</Link> | <Link to="/history">History</Link> |{" "}
+        <Link to="/settings">Settings</Link>
       </nav>
       <Routes>
         <Route path="/" element={<Dashboard />} />
+        <Route path="/history" element={<ReviewHistory />} />
         <Route
           path="/repos/:repositoryId/reviews/:reviewId"
           element={<ReviewPage />}

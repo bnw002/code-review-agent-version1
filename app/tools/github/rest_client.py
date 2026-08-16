@@ -121,4 +121,20 @@ class GithubRestClient(GitHubRESTClientPort):
         except httpx.HTTPError as exc:
             raise GitHubServiceError(str(exc)) from exc
         prs: list[dict[str, Any]] = response.json()
-        return [{"number": pr["number"], "title": pr["title"]} for pr in prs]
+        # `author`/`branch` were previously dropped here entirely — the
+        # caller (`app/api/v1/repositories.py::list_pull_requests`)
+        # unconditionally reads `pr["author"]`, so every call on this
+        # fallback path (MCP unavailable) was one `KeyError` away from a
+        # 500. GitHub's PR payload carries both under nested objects:
+        # `user.login` for the author, `head.ref` for the branch a PR
+        # would review (used to power the branch-filtered PR list in the
+        # UI's repository selector).
+        return [
+            {
+                "number": pr["number"],
+                "title": pr["title"],
+                "author": pr["user"]["login"],
+                "branch": pr["head"]["ref"],
+            }
+            for pr in prs
+        ]

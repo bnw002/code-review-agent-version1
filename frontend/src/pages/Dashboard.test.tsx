@@ -104,7 +104,7 @@ describe("Dashboard", () => {
   it("triggering a review from the selector navigates to its progress page", async () => {
     const user = userEvent.setup();
     mockedClient.listPullRequests.mockResolvedValue([
-      { number: 42, title: "Fix the thing", author: "octocat" },
+      { number: 42, title: "Fix the thing", author: "octocat", branch: "main" },
     ]);
     mockedClient.listReviews.mockResolvedValue({
       items: [],
@@ -135,5 +135,35 @@ describe("Dashboard", () => {
       repository_id: "repo-1",
       target: { type: "pull_request", pr_number: 42 },
     });
+  });
+
+  it("shows a visible error when a review cannot be started (UI dev prompt §15)", async () => {
+    const user = userEvent.setup();
+    mockedClient.listPullRequests.mockResolvedValue([
+      { number: 42, title: "Fix the thing", author: "octocat", branch: "main" },
+    ]);
+    mockedClient.listReviews.mockResolvedValue({
+      items: [],
+      page: 1,
+      page_size: 10,
+      total: 0,
+    });
+    mockedClient.triggerReview.mockRejectedValue(new Error("boom"));
+
+    renderDashboard();
+    await user.selectOptions(
+      await screen.findByLabelText("Select a repository"),
+      "repo-1",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /#42 — Fix the thing/ }),
+    );
+
+    expect(
+      await screen.findByText("Review cannot be started. Please try again."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Review progress placeholder"),
+    ).not.toBeInTheDocument();
   });
 });

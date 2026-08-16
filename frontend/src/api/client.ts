@@ -190,6 +190,33 @@ export async function getReviewReportMarkdown(reviewId: string): Promise<string>
   return response.text();
 }
 
+/** Unified diff of changed hunks only for one file — re-fetched live
+ * from GitHub on every call, not a persisted snapshot (Iteration 1 /
+ * ADR-0001 item 4), so results reflect the PR's current state, not
+ * necessarily what the review originally saw. */
+export async function getReviewDiff(
+  reviewId: string,
+  filePath: string,
+): Promise<string> {
+  const token = getAuthToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(
+    `/api/v1/reviews/${reviewId}/files/${filePath}/diff`,
+    { headers },
+  );
+  if (!response.ok) {
+    throw new ApiError(response.status, await response.text());
+  }
+  return response.text();
+}
+
+export async function rerunReview(reviewId: string): Promise<ReviewTrigger> {
+  return request<ReviewTrigger>(`/reviews/${reviewId}/rerun`, {
+    method: "POST",
+  });
+}
+
 export async function submitFeedback(
   findingId: string,
   payload: { action: "accept" | "reject" | "edit" | "mute"; note?: string },

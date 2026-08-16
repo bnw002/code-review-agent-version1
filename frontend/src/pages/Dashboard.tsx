@@ -22,6 +22,7 @@ export function Dashboard() {
   const [recentReviewsError, setRecentReviewsError] = useState<string | null>(
     null,
   );
+  const [triggerError, setTriggerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!repositoryId) {
@@ -50,11 +51,20 @@ export function Dashboard() {
     selectedRepositoryId: string,
     prNumber: number,
   ) {
-    const trigger = await triggerReview({
-      repository_id: selectedRepositoryId,
-      target: { type: "pull_request", pr_number: prNumber },
-    });
-    navigate(`/repos/${selectedRepositoryId}/reviews/${trigger.review_id}`);
+    setTriggerError(null);
+    try {
+      const trigger = await triggerReview({
+        repository_id: selectedRepositoryId,
+        target: { type: "pull_request", pr_number: prNumber },
+      });
+      navigate(`/repos/${selectedRepositoryId}/reviews/${trigger.review_id}`);
+    } catch {
+      // "Review cannot be started" — one of the UI development prompt's
+      // §15 required error scenarios; the original build had no handling
+      // for this call failing at all (an unhandled rejection with no
+      // visible feedback), found during the Definition of Done audit.
+      setTriggerError("Review cannot be started. Please try again.");
+    }
   }
 
   return (
@@ -63,6 +73,7 @@ export function Dashboard() {
         onRepositoryChange={setRepositoryId}
         onSelectPullRequest={handleSelectPullRequest}
       />
+      {triggerError && <p role="alert">{triggerError}</p>}
       <section aria-label="Recent reviews">
         <h2>Recent Reviews</h2>
         {!repositoryId ? (

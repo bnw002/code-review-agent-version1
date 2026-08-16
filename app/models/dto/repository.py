@@ -49,6 +49,12 @@ class PullRequestItem(BaseModel):
     number: int
     title: str
     author: str
+    # Head branch — optional because it comes straight through from
+    # `GitHubIntegrationPort.list_pull_requests()`'s raw dict, and the
+    # MCP-primary path (an external server this codebase doesn't control)
+    # isn't guaranteed to supply it, unlike our own REST fallback
+    # (`app/tools/github/rest_client.py`), which always does.
+    branch: str | None = None
 
 
 class PullRequestListResponse(BaseModel):

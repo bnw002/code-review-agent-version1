@@ -40,6 +40,19 @@ class GithubSettings(BaseModel):
     private_key: SecretStr
     webhook_secret: SecretStr
     api_base_url: str = "https://api.github.com"
+    # Manual-testing-only escape hatch — same spirit as `dev-jwks` standing
+    # in for a real OIDC IdP (`scripts/dev_login.py`). Without a real
+    # GitHub App installed anywhere, `app_id`/`private_key` are unusable
+    # placeholders (see `.env.example`), so every branch/PR-list call
+    # fails and silently degrades to empty (app/api/v1/repositories.py's
+    # deliberate fail-open behavior) — correct for a real GitHub hiccup,
+    # but it also means there is nothing to click through locally. Set
+    # `CRA_GITHUB__USE_FAKE_INTEGRATION=true` to swap in
+    # `app/tools/github/fake_integration.py`'s synthetic branches/PRs/diff
+    # instead of ever calling MCP or the real GitHub REST API. Must never
+    # be true outside local dev — `docker-compose.prod.yml` has no
+    # equivalent override, same as `dev-jwks`.
+    use_fake_integration: bool = False
 
 
 class MCPSettings(BaseModel):

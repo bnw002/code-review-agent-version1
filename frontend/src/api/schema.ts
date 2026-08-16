@@ -19,6 +19,10 @@ export interface PullRequest {
   number: number;
   title: string;
   author: string;
+  // Head branch — null when the source (MCP-primary path, an external
+  // server this codebase doesn't control) didn't supply it. Powers the
+  // repository selector's branch filter.
+  branch: string | null;
 }
 
 export interface RepositoryStats {

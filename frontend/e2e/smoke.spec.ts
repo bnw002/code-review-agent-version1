@@ -14,7 +14,7 @@ const REPOSITORY_ID = "7c1e1111-1111-1111-1111-111111111111";
 const REVIEW_ID = "a9f02222-2222-2222-2222-222222222222";
 const FINDING_ID = "6b2c3333-3333-3333-3333-333333333333";
 
-test("register -> trigger -> watch -> auto-navigate to report", async ({ page }) => {
+test("register -> trigger -> watch -> inspect diff -> accept", async ({ page }) => {
   await page.route("**/api/v1/repositories*", async (route) => {
     await route.fulfill({
       json: {
@@ -38,7 +38,16 @@ test("register -> trigger -> watch -> auto-navigate to report", async ({ page })
   );
   await page.route(`**/api/v1/repositories/${REPOSITORY_ID}/pull-requests*`, (route) =>
     route.fulfill({
-      json: { items: [{ number: 101, title: "Fix retry backoff", author: "jdoe" }] },
+      json: {
+        items: [
+          {
+            number: 101,
+            title: "Fix retry backoff",
+            author: "jdoe",
+            branch: "fix/retry-backoff",
+          },
+        ],
+      },
     }),
   );
   await page.route("**/api/v1/reviews", (route) =>
@@ -52,14 +61,31 @@ test("register -> trigger -> watch -> auto-navigate to report", async ({ page })
       },
     }),
   );
-  // Dashboard's "Recent Reviews" list (CRA-P6b-02) fires as soon as a
-  // repository is selected — distinct query-string request from the
-  // exact-path POST trigger route above, so it needs its own mock, or
-  // the request would hit real network and Dashboard would (correctly)
-  // show its "Could not load recent reviews" error instead of this test
-  // ever reaching the trigger step below.
+  // Dashboard's "Recent Reviews" (CRA-P6b-02) and History's own list
+  // (CRA-P6b-03) both call this same query-string endpoint — a distinct
+  // route from the exact-path POST trigger route above. One static
+  // fixture serves both call sites: Dashboard's call fires before the
+  // trigger below even happens (so this is a harmless simplification,
+  // not a causally-accurate replay), and it's the exact fixture History
+  // asserts against later in this same test.
   await page.route("**/api/v1/reviews?*", (route) =>
-    route.fulfill({ json: { items: [], page: 1, page_size: 10, total: 0 } }),
+    route.fulfill({
+      json: {
+        items: [
+          {
+            review_id: REVIEW_ID,
+            status: "completed",
+            target: "PR#101",
+            findings_count: 1,
+            repository: "acme/widgets",
+            started_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+        page: 1,
+        page_size: 20,
+        total: 1,
+      },
+    }),
   );
   await page.route(`**/api/v1/reviews/${REVIEW_ID}`, (route) =>
     route.fulfill({
@@ -94,13 +120,37 @@ test("register -> trigger -> watch -> auto-navigate to report", async ({ page })
       },
     }),
   );
-  // Reached once ReviewProgress auto-navigates here on completion
-  // (Iteration 4) — previously unmocked because this flow used to stop
-  // at the interactive FindingsBrowser view instead.
-  await page.route(`**/api/v1/reviews/${REVIEW_ID}/report`, (route) =>
+  // Code panel's diff fetch (Iteration 5) once "config.py" is selected
+  // in the Files panel — hunk starts the new-file side at line 41 so it
+  // lines up with the finding's own line_start, matching the component
+  // test's convention for the same reason (ReviewResults.test.tsx).
+  await page.route(
+    `**/api/v1/reviews/${REVIEW_ID}/files/config.py/diff`,
+    (route) =>
+      route.fulfill({
+        body: [
+          "diff --git a/config.py b/config.py",
+          "index 111..222 100644",
+          "--- a/config.py",
+          "+++ b/config.py",
+          "@@ -41,1 +41,1 @@",
+          '-API_KEY = "old"',
+          '+API_KEY = "hardcoded-value"',
+          "",
+        ].join("\n"),
+        contentType: "text/x-diff",
+      }),
+  );
+
+  await page.route(`**/api/v1/findings/${FINDING_ID}/feedback`, (route) =>
     route.fulfill({
-      body: "# Review Report\n\n1 finding(s) across 1 file.",
-      contentType: "text/markdown",
+      status: 201,
+      json: {
+        feedback_id: "d41a4444-4444-4444-4444-444444444444",
+        finding_id: FINDING_ID,
+        action: "accept",
+        recorded_at: "2026-01-01T00:06:00Z",
+      },
     }),
   );
 
@@ -120,18 +170,34 @@ test("register -> trigger -> watch -> auto-navigate to report", async ({ page })
   await page.getByLabel("Select a repository").selectOption({ label: "acme/widgets" });
   await page.getByRole("button", { name: /#101/ }).click();
 
-  // Iteration 4: ReviewProgress now auto-navigates to the report once
-  // the review reaches any terminal status, instead of staying on the
-  // interactive Progress+FindingsBrowser view — this flow's endpoint is
-  // therefore the report page, not an Accept/Reject interaction here
-  // anymore. That interaction moves to `ReviewResults.tsx` (Iteration 5),
-  // which is expected to gain its own e2e coverage once it supersedes
-  // this route for the interactive view (see the UI Development Process
-  // Report, Iteration 4's completion notes).
+  // Iteration 5: ReviewResults now lives at the base review route itself
+  // — no navigation away on completion (that was Iteration 4's first
+  // attempt, corrected once ReviewResults existed to show everything in
+  // place; see the UI Development Process Report, Iteration 5).
   await expect(page).toHaveURL(
-    new RegExp(`/repos/${REPOSITORY_ID}/reviews/${REVIEW_ID}/report$`),
-    { timeout: 10_000 },
+    new RegExp(`/repos/${REPOSITORY_ID}/reviews/${REVIEW_ID}$`),
   );
-  await expect(page.getByText("Review Report")).toBeVisible();
-  await expect(page.getByText(/Hardcoded API key/)).toBeVisible();
+  await expect(page.getByText("Completed")).toBeVisible({ timeout: 10_000 });
+
+  await page.getByRole("button", { name: "config.py (1)" }).click();
+  await expect(
+    page.getByText('API_KEY = "hardcoded-value"', { exact: false }),
+  ).toBeVisible();
+
+  const acceptButton = page.getByRole("button", { name: "Accept" });
+  await expect(acceptButton).toBeEnabled();
+  await acceptButton.click();
+  await expect(acceptButton).toBeDisabled();
+
+  // Iteration 6: History is reachable from any screen via the nav bar,
+  // owns its own repository selector (same reason as Dashboard's Recent
+  // Reviews — GET /reviews has no cross-repository mode), and links each
+  // row to the full report, not back to this interactive view.
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  await page.getByLabel("Select a repository").selectOption({ label: "acme/widgets" });
+  await expect(page.getByRole("cell", { name: "acme/widgets" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "PR#101" }),
+  ).toHaveAttribute("href", `/repos/${REPOSITORY_ID}/reviews/${REVIEW_ID}/report`);
 });

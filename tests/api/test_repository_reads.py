@@ -54,7 +54,14 @@ class _FakeGitHubIntegration(GitHubIntegrationPort):
     async def list_pull_requests(
         self, installation_id: str, owner: str, repo: str, *, state: str = "open"
     ) -> list[dict[str, str | int]]:
-        return [{"number": 482, "title": "Fix retry backoff", "author": "jdoe"}]
+        return [
+            {
+                "number": 482,
+                "title": "Fix retry backoff",
+                "author": "jdoe",
+                "branch": "fix/retry-backoff",
+            }
+        ]
 
 
 class _FakeFailingGitHubIntegration(GitHubIntegrationPort):
@@ -166,7 +173,72 @@ def test_list_pull_requests_returns_items_from_github_integration() -> None:
 
     assert response.status_code == 200
     assert response.json() == {
-        "items": [{"number": 482, "title": "Fix retry backoff", "author": "jdoe"}]
+        "items": [
+            {
+                "number": 482,
+                "title": "Fix retry backoff",
+                "author": "jdoe",
+                "branch": "fix/retry-backoff",
+            }
+        ]
+    }
+
+
+def test_list_pull_requests_branch_defaults_to_none_when_integration_omits_it() -> None:
+    """The MCP-primary path is an external server this codebase doesn't
+    control, so it isn't guaranteed to supply `branch` the way our own
+    REST fallback always does — the route must not KeyError on a PR dict
+    that simply lacks the field."""
+
+    class _FakeGitHubIntegrationNoBranch(GitHubIntegrationPort):
+        async def get_pull_request_diff(
+            self, installation_id: str, owner: str, repo: str, pr_number: int
+        ) -> str:
+            raise NotImplementedError
+
+        async def post_review_comment(
+            self, installation_id: str, owner: str, repo: str, pr_number: int, body: str
+        ) -> None:
+            raise NotImplementedError
+
+        async def get_installation_token(self, installation_id: str) -> str:
+            raise NotImplementedError
+
+        async def list_branches(
+            self, installation_id: str, owner: str, repo: str
+        ) -> list[str]:
+            raise NotImplementedError
+
+        async def list_pull_requests(
+            self, installation_id: str, owner: str, repo: str, *, state: str = "open"
+        ) -> list[dict[str, str | int]]:
+            return [{"number": 9, "title": "No branch info", "author": "mcp-user"}]
+
+    repository = _repository()
+    app = FastAPI()
+    app.add_exception_handler(CRAError, cra_error_handler)  # type: ignore[arg-type]
+    app.include_router(repositories_module.router, prefix="/api/v1")
+    app.dependency_overrides[deps.get_current_user] = lambda: _user()
+    app.dependency_overrides[deps.get_repository_repository] = (
+        lambda: _FakeRepositoryRepository([repository])
+    )
+    app.dependency_overrides[deps.get_github_integration] = (
+        lambda: _FakeGitHubIntegrationNoBranch()
+    )
+    client = TestClient(app)
+
+    response = client.get(f"/api/v1/repositories/{repository.id}/pull-requests")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [
+            {
+                "number": 9,
+                "title": "No branch info",
+                "author": "mcp-user",
+                "branch": None,
+            }
+        ]
     }
 
 

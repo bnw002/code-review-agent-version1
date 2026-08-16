@@ -140,6 +140,24 @@ button:disabled {
   opacity: 0.55;
 }
 
+/* A button styled to read as plain clickable text — used where a table
+   cell's own content needs to be the interactive element (e.g. selecting
+   a finding row) instead of a boxed button, while staying a real
+   <button> for keyboard reachability (Tab) and activation (Enter/Space),
+   unlike a bare onClick on a non-interactive element. */
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  border-radius: 0;
+}
+
+.link-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 select,
 input[type="text"],
 input[type="search"] {
@@ -244,12 +262,71 @@ input[type="search"] {
   color: var(--status-running-fg);
 }
 
-/* Below-tablet stacking hook: any later screen using a multi-column
-   layout (e.g. Iteration 5's three-panel Results view) switches to a
-   single column here, per the UI development plan's Definition of Done
-   ("responsive: three panels stack below tablet width"). Consuming
-   screens opt in via `.responsive-columns`; this file doesn't assume a
-   specific column count since ReviewResults hasn't been built yet. */
+/* ReviewResults three-panel layout (Files / Code-Diff / Findings) */
+
+.results-layout {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.5fr;
+  gap: var(--space-md);
+  align-items: start;
+}
+
+/* Visual state for the currently-selected file (Files panel button) and
+   finding (Findings table row) — `aria-current`/`aria-selected` alone
+   are announced to assistive tech but do nothing visually on their own. */
+button[aria-current="true"] {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-color: var(--color-primary);
+}
+
+tr[aria-selected="true"] {
+  background: var(--color-surface);
+}
+
+.diff-view {
+  font-family:
+    ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+    monospace;
+  font-size: 0.85em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm);
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0;
+}
+
+.diff-line {
+  padding: 0 var(--space-xs);
+}
+
+.diff-line-add {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+
+.diff-line-del {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical-fg);
+}
+
+.diff-line-meta {
+  color: var(--color-muted);
+}
+
+/* Selecting a finding highlights its line — outline, not color alone,
+   so it doesn't collapse into the add/del background for color-blind
+   users (same principle as the badge components). */
+.diff-line-highlight {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+/* Below-tablet stacking: `.results-layout` (above) switches to a single
+   column here, per the UI development plan's Definition of Done
+   ("responsive: three panels stack below tablet width"). */
 @media (max-width: 768px) {
   .responsive-columns {
     grid-template-columns: 1fr !important;

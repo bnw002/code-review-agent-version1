@@ -134,6 +134,11 @@ async def list_pull_requests(
                 number=int(pr["number"]),
                 title=str(pr["title"]),
                 author=str(pr["author"]),
+                # `.get`, not `[...]`, unlike the required fields above —
+                # see PullRequestItem.branch's own comment for why this one
+                # field can't assume every GitHubIntegrationPort
+                # implementation supplies it.
+                branch=str(pr["branch"]) if pr.get("branch") is not None else None,
             )
             for pr in prs
         ]
